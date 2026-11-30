@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 public class BankAccountTypeServiceImpl implements BankAccountTypeService {
 
   private static final String KFON_TENANT = "KFON";
-  private static final Set<String> KFON_CODES = Set.of("CA", "CB");
+  private static final Set<String> KFON_CODES = Set.of("CA", "SB");
   private static final Set<String> NON_KFON_CODES = Set.of("CA", "SB");
 
   private final BankAccountTypeRepository bankAccountTypeRepository;
