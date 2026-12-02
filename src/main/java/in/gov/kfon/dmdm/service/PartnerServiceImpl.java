@@ -11,6 +11,7 @@ import in.gov.kfon.dmdm.model.PartnerDetail;
 import in.gov.kfon.dmdm.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Service;
 public class PartnerServiceImpl implements PartnerService {
 
   private static final String KFON_TENANT_CODE = "KFON";
+  private static final Set<String> KFON_PARTNER_TYPES = Set.of("LNP", "AGNP", "PB", "EPARTNER");
 
   private final PartnerRepository partnerRepository;
   private final PartnerFinance2Repository partnerFinance2Repository;
@@ -46,12 +48,15 @@ public class PartnerServiceImpl implements PartnerService {
 
   @Override
   public List<PartnerResponse> fetchAll(String tenantId) {
-    // KFON tenant uses LNP, other tenants use ANP; never return both
+    // KFON tenant shows only its own partner types; other tenants use ANP, never LNP
     boolean isKfon =
         tenantId == null || tenantId.isBlank() || KFON_TENANT_CODE.equalsIgnoreCase(tenantId);
-    String hiddenType = isKfon ? "ANP" : "LNP";
     return partnerRepository.findAll().stream()
-        .filter(partner -> !hiddenType.equalsIgnoreCase(partner.getName()))
+        .filter(
+            partner ->
+                isKfon
+                    ? KFON_PARTNER_TYPES.contains(String.valueOf(partner.getName()).toUpperCase())
+                    : !"LNP".equalsIgnoreCase(partner.getName()))
         .map(partner -> modelMapper.map(partner, PartnerResponse.class))
         .toList();
   }
