@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public interface PartnerService {
 
-  List<PartnerResponse> fetchAll(String tenantId);
+  List<PartnerResponse> fetchAll(String tenantId, String scope);
 
   PartnerResponse fetchById(UUID id);
 
