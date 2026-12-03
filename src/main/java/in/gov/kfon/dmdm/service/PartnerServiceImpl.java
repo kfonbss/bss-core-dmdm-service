@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 public class PartnerServiceImpl implements PartnerService {
 
   private static final String KFON_TENANT_CODE = "KFON";
-  private static final String SCOPE_INSIDE = "INSIDE";
+  private static final String SCOPE_OUTSIDE = "OUTSIDE";
   private static final Set<String> KFON_OUTSIDE_PARTNER_TYPES =
       Set.of("LNP", "AGNP", "OTT", "EPARTNER");
   private static final Set<String> KFON_INSIDE_PARTNER_TYPES =
@@ -63,11 +63,11 @@ public class PartnerServiceImpl implements PartnerService {
           .map(partner -> modelMapper.map(partner, PartnerResponse.class))
           .toList();
     }
-    // KFON: list depends on scope (INSIDE / OUTSIDE, default OUTSIDE)
+    // KFON: scope=OUTSIDE -> outside list; otherwise (no scope / INSIDE) -> inside list
     Set<String> kfonTypes =
-        SCOPE_INSIDE.equalsIgnoreCase(scope == null ? null : scope.trim())
-            ? KFON_INSIDE_PARTNER_TYPES
-            : KFON_OUTSIDE_PARTNER_TYPES;
+        SCOPE_OUTSIDE.equalsIgnoreCase(scope == null ? null : scope.trim())
+            ? KFON_OUTSIDE_PARTNER_TYPES
+            : KFON_INSIDE_PARTNER_TYPES;
     return partnerRepository.findAll().stream()
         .filter(partner -> kfonTypes.contains(String.valueOf(partner.getName()).toUpperCase()))
         .map(partner -> modelMapper.map(partner, PartnerResponse.class))
