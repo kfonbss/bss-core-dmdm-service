@@ -22,7 +22,11 @@ import org.springframework.stereotype.Service;
 public class PartnerServiceImpl implements PartnerService {
 
   private static final String KFON_TENANT_CODE = "KFON";
-  private static final Set<String> KFON_PARTNER_TYPES = Set.of("LNP", "AGNP", "PB", "EPARTNER");
+  private static final String SCOPE_INSIDE = "INSIDE";
+  private static final Set<String> KFON_OUTSIDE_PARTNER_TYPES =
+      Set.of("LNP", "AGNP", "OTT", "EPARTNER");
+  private static final Set<String> KFON_INSIDE_PARTNER_TYPES =
+      Set.of("LNP", "AGNP", "OTT", "EPARTNER", "MSP", "IPTV");
 
   private final PartnerRepository partnerRepository;
   private final PartnerFinance2Repository partnerFinance2Repository;
@@ -47,16 +51,25 @@ public class PartnerServiceImpl implements PartnerService {
   private final ModelMapper modelMapper;
 
   @Override
-  public List<PartnerResponse> fetchAll(String tenantId) {
-    // KFON tenant shows only its own partner types; other tenants use ANP, never LNP
+  public List<PartnerResponse> fetchAll(String tenantId, String scope) {
     boolean isKfon =
-        tenantId == null || tenantId.isBlank() || KFON_TENANT_CODE.equalsIgnoreCase(tenantId);
+        tenantId == null
+            || tenantId.isBlank()
+            || KFON_TENANT_CODE.equalsIgnoreCase(tenantId.trim());
+    // Other tenants: scope ignored, old flow (all types except LNP)
+    if (!isKfon) {
+      return partnerRepository.findAll().stream()
+          .filter(partner -> !"LNP".equalsIgnoreCase(partner.getName()))
+          .map(partner -> modelMapper.map(partner, PartnerResponse.class))
+          .toList();
+    }
+    // KFON: list depends on scope (INSIDE / OUTSIDE, default OUTSIDE)
+    Set<String> kfonTypes =
+        SCOPE_INSIDE.equalsIgnoreCase(scope == null ? null : scope.trim())
+            ? KFON_INSIDE_PARTNER_TYPES
+            : KFON_OUTSIDE_PARTNER_TYPES;
     return partnerRepository.findAll().stream()
-        .filter(
-            partner ->
-                isKfon
-                    ? KFON_PARTNER_TYPES.contains(String.valueOf(partner.getName()).toUpperCase())
-                    : !"LNP".equalsIgnoreCase(partner.getName()))
+        .filter(partner -> kfonTypes.contains(String.valueOf(partner.getName()).toUpperCase()))
         .map(partner -> modelMapper.map(partner, PartnerResponse.class))
         .toList();
   }
