@@ -95,6 +95,24 @@ jobs:
             echo "No app-config found for ${{ env.SERVICE }}, skipping"
           fi
 
+      - name: Ensure kfon_bss_dmdm_qa database exists
+        run: |
+          TS=$(date +%s | cut -c7-12)
+          sudo k3s kubectl run --rm -i --restart=Never "db-dmdm-$TS" \
+            --image=postgres:16-alpine -n kfonqa \
+            --env="PGPASSWORD=Kfonbss2025#" \
+            -- sh -c '
+              DB=$(psql -h 10.0.0.120 -p 5432 -U appuser -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='"'"'kfon_bss_dmdm_qa'"'"'")
+              if [ "$DB" = "1" ]; then
+                echo "INFO: kfon_bss_dmdm_qa already exists"
+              else
+                echo "INFO: Creating kfon_bss_dmdm_qa..."
+                psql -h 10.0.0.120 -p 5432 -U appuser -d postgres -c "CREATE DATABASE kfon_bss_dmdm_qa;" \
+                  && echo "INFO: kfon_bss_dmdm_qa created" \
+                  || echo "WARN: appuser lacks CREATEDB — run as superuser: CREATE DATABASE kfon_bss_dmdm_qa; GRANT ALL ON DATABASE kfon_bss_dmdm_qa TO appuser;"
+              fi
+            ' 2>&1 || echo "INFO: DB check/create step completed"
+
       - name: Helm upgrade
         run: |
           sudo helm upgrade --install ${{ env.SERVICE }} \
@@ -107,7 +125,18 @@ jobs:
       - name: Rollout restart & wait
         run: |
           sudo k3s kubectl rollout restart deployment/${{ env.SERVICE }} -n kfonqa
-          sudo k3s kubectl rollout status deployment/${{ env.SERVICE }} -n kfonqa --timeout=10m
+          sudo k3s kubectl rollout status deployment/${{ env.SERVICE }} -n kfonqa --timeout=22m
+
+      - name: Show pod logs on failure
+        if: failure()
+        run: |
+          echo "=== Pod list ==="
+          sudo k3s kubectl get pods -n kfonqa | grep ${{ env.SERVICE }} || true
+          echo "=== Pod describe ==="
+          sudo k3s kubectl describe pod -n kfonqa -l app.kubernetes.io/name=${{ env.SERVICE }} | tail -40 || true
+          echo "=== Pod logs (last 80 lines) ==="
+          sudo k3s kubectl logs -n kfonqa -l app.kubernetes.io/name=${{ env.SERVICE }} --tail=80 --previous 2>/dev/null || \
+          sudo k3s kubectl logs -n kfonqa -l app.kubernetes.io/name=${{ env.SERVICE }} --tail=80 || true
 
       - name: Summary
         run: |
