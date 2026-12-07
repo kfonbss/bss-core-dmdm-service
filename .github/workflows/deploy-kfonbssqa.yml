@@ -107,7 +107,7 @@ jobs:
       - name: Rollout restart & wait
         run: |
           sudo k3s kubectl rollout restart deployment/${{ env.SERVICE }} -n kfonqa
-          sudo k3s kubectl rollout status deployment/${{ env.SERVICE }} -n kfonqa --timeout=3m
+          sudo k3s kubectl rollout status deployment/${{ env.SERVICE }} -n kfonqa --timeout=10m
 
       - name: Summary
         run: |
