@@ -54,8 +54,8 @@ jobs:
             GH_PACKAGES_USER=kfonbss
             GH_PACKAGES_TOKEN=${{ secrets.GH_PACKAGES_TOKEN }}
           tags: ${{ env.ECR_REGISTRY }}/${{ env.SERVICE }}:kfonbssqa
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=registry,ref=${{ env.ECR_REGISTRY }}/${{ env.SERVICE }}:buildcache
+          cache-to: type=registry,ref=${{ env.ECR_REGISTRY }}/${{ env.SERVICE }}:buildcache,mode=max
 
   deploy:
     name: Deploy to kfonqa namespace
