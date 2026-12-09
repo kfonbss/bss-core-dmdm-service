@@ -76,7 +76,7 @@ pipeline {
                             -e HOME=/tmp -e MAVEN_CONFIG=/tmp/.m2 -e SONAR_USER_HOME=/tmp/.sonar -e IMAGE_TAG \
                             -v "$PWD:/workspace" -v "$SONAR_CACHE:/tmp" -w /workspace \
                             maven:3.9.8-eclipse-temurin-21 \
-                            mvn -B -U verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4882:sonar \
+                            mvn -B -U verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar \
                                 -Dsonar.projectKey=bss-core-dmdm-service \
                                 -Dsonar.projectVersion="$IMAGE_TAG" \
                                 -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
