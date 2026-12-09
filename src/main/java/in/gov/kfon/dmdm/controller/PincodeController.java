@@ -73,7 +73,7 @@ public class PincodeController {
    * circle (e.g. a permanent address) is returned too. X-Tenant-ID still selects the tenant
    * database.
    */
-  @GetMapping("/address/{pincode}")
+  @GetMapping("/post-office-details/address/{pincode}")
   public ResponseEntity<Response<List<CommonLookUp>>> fetchAddressPostOfficeDetails(
       @PathVariable Integer pincode) {
     var data = service.fetchPostOfficeDetailsByPincode(pincode);
