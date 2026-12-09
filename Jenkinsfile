@@ -50,7 +50,8 @@ pipeline {
                 checkout scm
                 sh '''
                     set -eu
-                    git checkout --detach "origin/${BUILD_BRANCH}"
+                    branch="${BUILD_BRANCH:-development}"
+                    git checkout --detach "origin/${branch}"
                 '''
                 script {
                     env.IMAGE_TAG = sh(
