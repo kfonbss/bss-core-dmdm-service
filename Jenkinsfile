@@ -15,6 +15,7 @@ pipeline {
     }
 
     parameters {
+        gitParameter(name: 'BUILD_BRANCH', type: 'PT_BRANCH', branchFilter: 'origin/(.*)', defaultValue: 'development', selectedValue: 'DEFAULT', sortMode: 'ASCENDING_SMART', description: 'Branch to build. Push-triggered builds use development.')
         booleanParam(
             name: 'DEPLOY_DEV',
             defaultValue: false,
@@ -47,6 +48,10 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+                sh '''
+                    set -eu
+                    git checkout --detach "origin/${BUILD_BRANCH}"
+                '''
                 script {
                     env.IMAGE_TAG = sh(
                         script: 'git rev-parse --short=12 HEAD',
