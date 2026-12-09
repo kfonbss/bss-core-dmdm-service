@@ -12,4 +12,6 @@ import lombok.NoArgsConstructor;
 public class SysConfigResponse {
   private String tenantId;
   private String aaaIp;
+  private Boolean payoutEnabled;
+  private Boolean autopayEnabled;
 }
