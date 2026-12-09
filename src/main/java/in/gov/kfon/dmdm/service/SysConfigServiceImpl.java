@@ -26,6 +26,8 @@ public class SysConfigServiceImpl implements SysConfigService {
                 SysConfigResponse.builder()
                     .tenantId(sysConfig.getStateCode().trim())
                     .aaaIp(sysConfig.getAaaIp())
+                    .payoutEnabled(sysConfig.getPayoutEnabled())
+                    .autopayEnabled(sysConfig.getAutopayEnabled())
                     .build())
         .orElseThrow(
             () -> new IllegalArgumentException("No sys_config found for tenant: " + tenantId));
