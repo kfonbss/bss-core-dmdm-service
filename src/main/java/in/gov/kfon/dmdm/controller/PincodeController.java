@@ -67,6 +67,20 @@ public class PincodeController {
         .body(Response.ok(data, "Fetched post offices by pincode"));
   }
 
+  /**
+   * Post offices of any pincode for an address — same response as {@code
+   * /post-office-details/{pincode}} but without the tenant circle check, so a pincode outside the
+   * circle (e.g. a permanent address) is returned too. X-Tenant-ID still selects the tenant
+   * database.
+   */
+  @GetMapping("/address/{pincode}")
+  public ResponseEntity<Response<List<CommonLookUp>>> fetchAddressPostOfficeDetails(
+      @PathVariable Integer pincode) {
+    var data = service.fetchPostOfficeDetailsByPincode(pincode);
+    return ResponseEntity.status(HttpStatus.OK)
+        .body(Response.ok(data, "Fetched post offices by pincode"));
+  }
+
   @GetMapping("/{pinCode}/district")
   public ResponseEntity<Response<PinCodeDistrictResponse>> getDistrictDetails(
       @PathVariable Integer pinCode) {
