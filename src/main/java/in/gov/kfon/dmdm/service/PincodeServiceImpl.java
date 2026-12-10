@@ -153,6 +153,10 @@ public class PincodeServiceImpl implements PincodeService {
         pincodeDetailsRepository.findActiveByPincodeInCircle(pincode, stateCode);
 
     if (entities.isEmpty()) {
+      // Not in the master at all -> no data; present but in another state -> outside the circle.
+      if (!pincodeDetailsRepository.existsByPincodeAndIsActiveTrue(pincode)) {
+        throw new EntityNotFoundException("No data found for pincode: " + pincode);
+      }
       throw new EntityNotFoundException(
           "Pincode "
               + pincode
