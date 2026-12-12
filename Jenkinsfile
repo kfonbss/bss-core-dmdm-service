@@ -11,7 +11,11 @@ pipeline {
     }
 
     parameters {
-        choice(name: 'DEPLOY_ENV', choices: ['dev', 'uat'], description: 'Dev builds development; UAT builds qa.')
+        choice(name: 'DEPLOY_ENV', choices: ['dev', 'uat'], description: 'Choose the environment to build for.')
+        gitParameter(name: 'BUILD_BRANCH', type: 'PT_BRANCH', branchFilter: 'origin/(.*)',
+                     defaultValue: 'development', selectedValue: 'DEFAULT', sortMode: 'ASCENDING_SMART',
+                     listSize: '1', description: 'Branch to build for Dev.')
+        booleanParam(name: 'DEPLOY', defaultValue: false, description: 'Deploy after a successful build.')
     }
 
     environment {
@@ -38,35 +42,17 @@ pipeline {
                         [url: remote.url, credentialsId: remote.credentialsId, name: 'origin',
                          refspec: '+refs/heads/*:refs/remotes/origin/*']
                     }
-                    def selectedBranch = 'qa'
-                    def deploy = false
-                    def parametersForDeployment = booleanParam(name: 'DEPLOY', defaultValue: false, description: 'Deploy after a successful build.')
-                    if (params.DEPLOY_ENV == 'dev') {
-                        checkout([$class: 'GitSCM', branches: [[name: 'refs/remotes/origin/development']],
-                                  userRemoteConfigs: remotes])
-                        def branches = sh(
-                            script: 'git for-each-ref --format="%(refname:strip=3)" refs/remotes/origin',
-                            returnStdout: true
-                        ).trim().readLines().findAll { it && it != 'HEAD' }.sort()
-                        if (!branches.remove('development')) {
-                            error('The development branch was not fetched.')
-                        }
-                        def selection = timeout(time: 15, unit: 'MINUTES') {
-                            input message: 'Configure Dev deployment', ok: 'Continue',
-                                parameters: [choice(name: 'BUILD_BRANCH', choices: ['development'] + branches, description: 'Branch to build for Dev.'), parametersForDeployment]
-                        }
-                        selectedBranch = selection.BUILD_BRANCH
-                        deploy = selection.DEPLOY
-                    } else if (params.DEPLOY_ENV == 'uat') {
-                        deploy = timeout(time: 15, unit: 'MINUTES') {
-                            input message: 'Configure UAT deployment from qa', ok: 'Continue',
-                                parameters: [parametersForDeployment]
-                        }
-                    } else {
+                    if (!(params.DEPLOY_ENV in ['dev', 'uat'])) {
                         error('Select Dev or UAT before continuing.')
                     }
-                    checkout([$class: 'GitSCM', branches: [[name: "refs/remotes/origin/${selectedBranch}"]], userRemoteConfigs: remotes])
-                    env.RUN_DEPLOYMENT = deploy ? 'true' : 'false'
+                    def selectedBranch = params.DEPLOY_ENV == 'uat' ? 'qa' :
+                        (params.BUILD_BRANCH ?: 'development').replaceFirst('^origin/', '')
+                    withEnv(["SELECTED_BRANCH=${selectedBranch}"]) {
+                        sh 'git check-ref-format "refs/heads/$SELECTED_BRANCH"'
+                    }
+                    checkout([$class: 'GitSCM', branches: [[name: "refs/remotes/origin/${selectedBranch}"]],
+                              userRemoteConfigs: remotes])
+                    env.RUN_DEPLOYMENT = params.DEPLOY == true ? 'true' : 'false'
                     env.IMAGE_CHANNEL = params.DEPLOY_ENV == 'uat' ? 'qa' : 'dev'
                     env.IMAGE_ALIAS = "${env.HARBOR_REGISTRY}/${env.HARBOR_PROJECT}/${env.IMAGE_NAME}:${env.IMAGE_CHANNEL}"
                 }
