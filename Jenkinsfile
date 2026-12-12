@@ -15,24 +15,15 @@ pipeline {
     }
 
     parameters {
-        gitParameter(name: 'BUILD_BRANCH', type: 'PT_BRANCH', branchFilter: 'origin/(.*)', defaultValue: 'qa', selectedValue: 'DEFAULT', sortMode: 'ASCENDING_SMART', description: 'Branch to build. Push-triggered builds use qa.')
-        booleanParam(
-            name: 'DEPLOY_DEV',
-            defaultValue: false,
-            description: 'Apply the Dev app manifest and deploy the image.'
-        )
-        booleanParam(
-            name: 'DEPLOY_UAT',
-            defaultValue: false,
-            description: 'Deploy the built immutable image to the UAT Kubernetes cluster.'
-        )
+        choice(name: 'DEPLOY_ENV', choices: ['dev', 'uat'], description: 'Dev builds development; UAT builds qa.')
+        booleanParam(name: 'DEPLOY', defaultValue: false, description: 'Deploy to the selected environment after building.')
     }
 
     environment {
         HARBOR_REGISTRY = '10.40.2.107'
         HARBOR_PROJECT = 'library'
         IMAGE_NAME = 'bss-core-dmdm-service'
-        HARBOR_QA_IMAGE = '10.40.2.107/library/bss-core-dmdm-service:qa'
+
         K8S_NAMESPACE = 'bss-dev'
         K8S_DEPLOYMENT = 'bss-core-dmdm-service'
         K8S_CONTAINER = 'app'
@@ -47,12 +38,12 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
-                sh '''
-                    set -eu
-                    branch="${BUILD_BRANCH:-qa}"
-                    git checkout --detach "origin/${branch}"
-                '''
+                script {
+                    def selectedBranch = params.DEPLOY_ENV == 'uat' ? 'qa' : 'development'
+                    checkout([$class: 'GitSCM', branches: [[name: "*/${selectedBranch}"]], userRemoteConfigs: scm.userRemoteConfigs])
+                    env.IMAGE_CHANNEL = params.DEPLOY_ENV == 'uat' ? 'qa' : 'dev'
+                    env.IMAGE_ALIAS = "${env.HARBOR_REGISTRY}/${env.HARBOR_PROJECT}/${env.IMAGE_NAME}:${env.IMAGE_CHANNEL}"
+                }
                 script {
                     env.IMAGE_TAG = sh(
                         script: 'git rev-parse --short=12 HEAD',
@@ -64,6 +55,7 @@ pipeline {
         }
 
         stage('SonarQube analysis') {
+            when { expression { return params.DEPLOY_ENV == 'dev' } }
             steps {
                 withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN'), string(credentialsId: 'GH_PACKAGES_TOKEN', variable: 'GH_PACKAGES_TOKEN')]) {
                     sh '''
@@ -105,9 +97,9 @@ pipeline {
                                         --password-stdin
                                 docker build --pull \
                                     --tag "$IMAGE" \
-                                    --tag "$HARBOR_QA_IMAGE" .
+                                    --tag "$IMAGE_ALIAS" .
                                 docker push "$IMAGE"
-                                docker push "$HARBOR_QA_IMAGE"
+                                docker push "$IMAGE_ALIAS"
                             '''
                     }
                 }
@@ -116,7 +108,7 @@ pipeline {
 
         stage('Deploy to dev') {
             when {
-                expression { return params.DEPLOY_DEV }
+                expression { return params.DEPLOY && params.DEPLOY_ENV == 'dev' }
             }
             steps {
                 withCredentials([file(
@@ -143,7 +135,7 @@ pipeline {
 
         stage('Deploy to UAT') {
             when {
-                expression { return params.DEPLOY_UAT }
+                expression { return params.DEPLOY && params.DEPLOY_ENV == 'uat' }
             }
             steps {
                 withCredentials([file(
