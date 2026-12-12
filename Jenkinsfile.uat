@@ -1,0 +1,106 @@
+pipeline {
+    agent {
+        label 'rwbss-jen-ag01'
+    }
+
+options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        timestamps()
+    }
+
+    parameters {
+        gitParameter(name: 'BUILD_BRANCH', type: 'PT_BRANCH', branchFilter: 'origin/(.*)', defaultValue: 'qa', selectedValue: 'DEFAULT', sortMode: 'ASCENDING_SMART', description: 'Branch to build and deploy.')
+    }
+
+    environment {
+        HARBOR_REGISTRY = '10.40.2.107'
+        HARBOR_PROJECT = 'library'
+        IMAGE_NAME = 'bss-core-dmdm-service'
+
+        UAT_K8S_NAMESPACE = 'bss-uat'
+        UAT_K8S_DEPLOYMENT = 'bss-core-dmdm-service'
+        UAT_K8S_CONTAINER = 'app'
+        UAT_K8S_NODEPORT_URL = 'http://10.40.3.203:30180/bss-core-dmdm-service/actuator/health'
+        DOCKER_BUILDKIT = '1'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    def selectedBranch = (params.BUILD_BRANCH ?: 'qa').replaceFirst('^origin/', '')
+                    checkout([$class: 'GitSCM', branches: [[name: "*/${selectedBranch}"]], userRemoteConfigs: scm.userRemoteConfigs])
+                    env.IMAGE_CHANNEL = 'qa'
+                    env.IMAGE_ALIAS = "${env.HARBOR_REGISTRY}/${env.HARBOR_PROJECT}/${env.IMAGE_NAME}:${env.IMAGE_CHANNEL}"
+                }
+                script {
+                    env.IMAGE_TAG = sh(
+                        script: 'git rev-parse --short=12 HEAD',
+                        returnStdout: true
+                    ).trim()
+                    env.IMAGE = "${env.HARBOR_REGISTRY}/${env.HARBOR_PROJECT}/${env.IMAGE_NAME}:${env.IMAGE_TAG}"
+                }
+            }
+        }
+
+        stage('Build and publish') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'harbor-credentials',
+                    usernameVariable: 'HARBOR_USERNAME',
+                    passwordVariable: 'HARBOR_PASSWORD'
+                )]) {
+                    script {
+                        sh '''
+                                set -eu
+                                DOCKER_CONFIG="$(mktemp -d)"
+                                export DOCKER_CONFIG
+                                trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+                                printf '%s' "$HARBOR_PASSWORD" |
+                                    docker login "$HARBOR_REGISTRY" \
+                                        --username "$HARBOR_USERNAME" \
+                                        --password-stdin
+                                docker build --pull \
+                                    --tag "$IMAGE" \
+                                    --tag "$IMAGE_ALIAS" .
+                                docker push "$IMAGE"
+                                docker push "$IMAGE_ALIAS"
+                            '''
+                    }
+                }
+            }
+        }
+
+        stage('Deploy to UAT') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'uat-kubeconfig',
+                    variable: 'UAT_KUBECONFIG'
+                )]) {
+                    sh '''
+                        set -eu
+                        kubectl --kubeconfig="$UAT_KUBECONFIG" \
+                            -n "$UAT_K8S_NAMESPACE" \
+                            set image "deployment/$UAT_K8S_DEPLOYMENT" \
+                            "$UAT_K8S_CONTAINER=$IMAGE"
+                        kubectl --kubeconfig="$UAT_KUBECONFIG" \
+                            -n "$UAT_K8S_NAMESPACE" \
+                            rollout status "deployment/$UAT_K8S_DEPLOYMENT" \
+                            --timeout=5m
+                        curl --fail --silent --show-error \
+                            --retry 12 --retry-delay 5 --retry-connrefused \
+                            "$UAT_K8S_NODEPORT_URL"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            deleteDir()
+        }
+    }
+}
