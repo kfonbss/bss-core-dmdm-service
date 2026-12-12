@@ -32,7 +32,7 @@ spec:
             - name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED
               value: "true"
             - name: POSTGRES_URL
-              value: jdbc:postgresql://10.40.3.202:5432/bss_dmdm_uat?sslmode=disable
+              value: "jdbc:postgresql://10.40.3.202:5432/bss_dmdm_qa?sslmode=disable"
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef: {name: bss-core-dmdm-db, key: username}
@@ -59,18 +59,3 @@ spec:
           resources:
             requests: {cpu: 250m, memory: 768Mi}
             limits: {cpu: "1", memory: 1536Mi}
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: bss-core-dmdm-service
-  namespace: bss-uat
-spec:
-  type: NodePort
-  selector:
-    app.kubernetes.io/name: bss-core-dmdm-service
-  ports:
-    - name: http
-      port: 8080
-      targetPort: http
-      nodePort: 30180

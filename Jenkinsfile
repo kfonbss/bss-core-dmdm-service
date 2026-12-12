@@ -149,10 +149,10 @@ pipeline {
                         )]) {
                             sh '''
                                 set -eu
-                                kubectl --kubeconfig="$UAT_KUBECONFIG" \
-                                    -n "$UAT_K8S_NAMESPACE" \
-                                    set image "deployment/$UAT_K8S_DEPLOYMENT" \
-                                    "$UAT_K8S_CONTAINER=$IMAGE"
+                                manifest="$(kubectl --kubeconfig="$UAT_KUBECONFIG" set image --local \
+                                    -f deploy/uat/app.yaml "$UAT_K8S_CONTAINER=$IMAGE" -o yaml)"
+                                printf '%s\n' "$manifest" | kubectl --kubeconfig="$UAT_KUBECONFIG" \
+                                    -n "$UAT_K8S_NAMESPACE" apply -f -
                                 kubectl --kubeconfig="$UAT_KUBECONFIG" \
                                     -n "$UAT_K8S_NAMESPACE" \
                                     rollout status "deployment/$UAT_K8S_DEPLOYMENT" \
