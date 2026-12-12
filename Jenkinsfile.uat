@@ -11,7 +11,7 @@ options {
     }
 
     parameters {
-        gitParameter(name: 'BUILD_BRANCH', type: 'PT_BRANCH', branchFilter: 'origin/(.*)', defaultValue: 'qa', selectedValue: 'DEFAULT', sortMode: 'ASCENDING_SMART', description: 'Branch to build and deploy.')
+        booleanParam(name: 'DEPLOY', defaultValue: false, description: 'Deploy the qa branch after building.')
     }
 
     environment {
@@ -30,7 +30,7 @@ options {
         stage('Checkout') {
             steps {
                 script {
-                    def selectedBranch = (params.BUILD_BRANCH ?: 'qa').replaceFirst('^origin/', '')
+                    def selectedBranch = 'qa'
                     checkout([$class: 'GitSCM', branches: [[name: "*/${selectedBranch}"]], userRemoteConfigs: scm.userRemoteConfigs])
                     env.IMAGE_CHANNEL = 'qa'
                     env.IMAGE_ALIAS = "${env.HARBOR_REGISTRY}/${env.HARBOR_PROJECT}/${env.IMAGE_NAME}:${env.IMAGE_CHANNEL}"
@@ -74,6 +74,7 @@ options {
         }
 
         stage('Deploy to UAT') {
+            when { expression { return params.DEPLOY } }
             steps {
                 withCredentials([file(
                     credentialsId: 'uat-kubeconfig',
