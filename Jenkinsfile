@@ -11,10 +11,10 @@ pipeline {
     }
 
     parameters {
-        choice(name: 'DEPLOY_ENV', choices: ['dev', 'uat'], description: 'Choose the environment to build for.')
+        choice(name: 'DEPLOY_ENV', choices: ['dev', 'uat', 'kfonbss'], description: 'Choose the environment to build for.')
         gitParameter(name: 'BUILD_BRANCH', type: 'PT_BRANCH', branchFilter: 'origin/(.*)',
                      defaultValue: 'development', selectedValue: 'DEFAULT', sortMode: 'ASCENDING_SMART',
-                     listSize: '1', description: 'Branch to build for Dev.')
+                     listSize: '1', description: 'Branch to build for Dev or KFON BSS.')
         booleanParam(name: 'DEPLOY', defaultValue: false, description: 'Deploy after a successful build.')
     }
 
@@ -42,18 +42,25 @@ pipeline {
                         [url: remote.url, credentialsId: remote.credentialsId, name: 'origin',
                          refspec: '+refs/heads/*:refs/remotes/origin/*']
                     }
-                    if (!(params.DEPLOY_ENV in ['dev', 'uat'])) {
-                        error('Select Dev or UAT before continuing.')
+                    if (!(params.DEPLOY_ENV in ['dev', 'uat', 'kfonbss'])) {
+                        error('Select Dev, UAT, or KFON BSS before continuing.')
                     }
                     def selectedBranch = params.DEPLOY_ENV == 'uat' ? 'qa' :
                         (params.BUILD_BRANCH ?: 'development').replaceFirst('^origin/', '')
                     withEnv(["SELECTED_BRANCH=${selectedBranch}"]) {
                         sh 'git check-ref-format "refs/heads/$SELECTED_BRANCH"'
                     }
+                    if (params.DEPLOY_ENV == 'kfonbss') {
+                        dir('.deployment-config') {
+                            checkout scm
+                            stash name: 'kfonbss-manifests', includes: 'deploy/kfonbss/*.yaml'
+                        }
+                    }
                     checkout([$class: 'GitSCM', branches: [[name: "refs/remotes/origin/${selectedBranch}"]],
                               userRemoteConfigs: remotes])
+                    if (params.DEPLOY_ENV == 'kfonbss') { unstash 'kfonbss-manifests' }
                     env.RUN_DEPLOYMENT = params.DEPLOY == true ? 'true' : 'false'
-                    env.IMAGE_CHANNEL = params.DEPLOY_ENV == 'uat' ? 'qa' : 'dev'
+                    env.IMAGE_CHANNEL = params.DEPLOY_ENV == 'kfonbss' ? 'kfonbss' : (params.DEPLOY_ENV == 'uat' ? 'qa' : 'dev')
                     env.IMAGE_ALIAS = "${env.HARBOR_REGISTRY}/${env.HARBOR_PROJECT}/${env.IMAGE_NAME}:${env.IMAGE_CHANNEL}"
                 }
                 script {
@@ -61,7 +68,7 @@ pipeline {
                         script: 'git rev-parse --short=12 HEAD',
                         returnStdout: true
                     ).trim()
-                    env.IMAGE = "${env.HARBOR_REGISTRY}/${env.HARBOR_PROJECT}/${env.IMAGE_NAME}:${env.IMAGE_TAG}"
+                    env.IMAGE = "${env.HARBOR_REGISTRY}/${env.HARBOR_PROJECT}/${env.IMAGE_NAME}:${env.IMAGE_TAG}-${env.IMAGE_CHANNEL}"
                 }
             }
         }
@@ -140,6 +147,16 @@ pipeline {
                                 curl --fail --silent --show-error \
                                     --retry 12 --retry-delay 5 --retry-connrefused \
                                     "$K8S_NODEPORT_URL"
+                            '''
+                        }
+                    } else if (params.DEPLOY_ENV == 'kfonbss') {
+                        // KFON is always deployed to the UAT cluster.
+                        withCredentials([file(credentialsId: 'uat-kubeconfig', variable: 'KUBECONFIG')]) {
+                            sh '''
+                                set -eu
+                                kubectl -n kfonbss apply -f deploy/kfonbss/service.yaml
+                                kubectl set image --local -f deploy/kfonbss/app.yaml app="$IMAGE" -o yaml | kubectl -n kfonbss apply -f -
+                                kubectl -n kfonbss rollout status deployment/bss-core-dmdm-service --timeout=10m
                             '''
                         }
                     } else {
