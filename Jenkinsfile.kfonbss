@@ -42,7 +42,7 @@ pipeline {
                         [url: remote.url, credentialsId: remote.credentialsId, name: 'origin',
                          refspec: '+refs/heads/*:refs/remotes/origin/*']
                     }
-                    if (!(params.DEPLOY_ENV in ['dev', 'uat', 'kfonbss'])) {
+                    if (!(params.DEPLOY_ENV in ['kfonbss'])) {
                         error('Select Dev, UAT, or KFON BSS before continuing.')
                     }
                     def selectedBranch = params.DEPLOY_ENV == 'uat' ? 'qa' :
