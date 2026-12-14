@@ -54,3 +54,12 @@ logging:
     root: INFO
     org.springframework: INFO
     org.hibernate.SQL: WARN
+
+# Optional own database per tenant. A tenant with a url here uses that database; every other
+# tenant, and requests without X-Tenant-ID, keep using spring.datasource. Empty url = not used.
+app:
+  tenant-datasources:
+    LD:
+      url: ${LD_POSTGRES_URL:}
+      username: ${LD_POSTGRES_USER:}
+      password: ${LD_POSTGRES_PASSWORD:}

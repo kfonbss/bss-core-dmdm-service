@@ -6,12 +6,16 @@ import com.fasterxml.jackson.databind.ObjectWriter;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import in.gov.kfon.dmdm.Config.tenant.TenantAwareCacheManager;
+import in.gov.kfon.dmdm.Config.tenant.TenantRoutingDataSource;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -22,8 +26,19 @@ import org.springframework.data.redis.serializer.SerializationException;
 @Configuration
 public class RedisConfig {
 
+  /**
+   * The cache manager Spring uses: the Redis one below, with keys of tenants that have their own
+   * database kept apart (see {@link TenantAwareCacheManager}).
+   */
   @Bean
-  public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) {
+  @Primary
+  public CacheManager cacheManager(
+      RedisCacheManager redisCacheManager, TenantRoutingDataSource routingDataSource) {
+    return new TenantAwareCacheManager(redisCacheManager, routingDataSource);
+  }
+
+  @Bean
+  public RedisCacheManager redisCacheManager(RedisConnectionFactory connectionFactory) {
     RedisSerializer<Object> serializer = buildSerializer();
 
     RedisCacheConfiguration defaults =
@@ -45,8 +60,7 @@ public class RedisConfig {
     perCacheConfig.put(
         CacheNames.SUB_DISTRICTS_BY_DISTRICT, defaults.entryTtl(Duration.ofHours(4)));
     perCacheConfig.put(CacheNames.SUB_DISTRICT_BY_ID, defaults.entryTtl(Duration.ofHours(4)));
-    perCacheConfig.put(
-        CacheNames.VILLAGES_BY_SUB_DISTRICT, defaults.entryTtl(Duration.ofHours(4)));
+    perCacheConfig.put(CacheNames.VILLAGES_BY_SUB_DISTRICT, defaults.entryTtl(Duration.ofHours(4)));
     perCacheConfig.put(CacheNames.VILLAGE_BY_ID, defaults.entryTtl(Duration.ofHours(4)));
 
     // ---- 2-hour TTL: pincode/post office and block data (rarely changes) ----
