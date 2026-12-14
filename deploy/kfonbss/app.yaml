@@ -34,17 +34,17 @@ spec:
         - name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED
           value: 'true'
         - name: POSTGRES_URL
-          value: jdbc:postgresql://10.40.3.202:5432/kfon_bss_dmdm_qa?sslmode=disable
+          value: jdbc:postgresql://10.40.1.71:5432/bss_dmdm_dev?sslmode=disable
         - name: POSTGRES_USER
           valueFrom:
             secretKeyRef:
               key: username
-              name: bss-core-dmdm-db
+              name: bss-core-dmdm-shared-dev-db
         - name: POSTGRES_PASSWORD
           valueFrom:
             secretKeyRef:
               key: password
-              name: bss-core-dmdm-db
+              name: bss-core-dmdm-shared-dev-db
         - name: REDIS_HOST
           value: 10.40.3.203
         - name: REDIS_PORT
@@ -55,7 +55,7 @@ spec:
               key: password
               name: bss-core-dmdm-redis
         - name: DB_NAME
-          value: kfon_bss_dmdm_qa
+          value: bss_dmdm_dev
         - name: SPRING_DATA_REDIS_DATABASE
           value: '2'
         - name: REDIS_DATABASE
@@ -66,6 +66,10 @@ spec:
           value: '2'
         - name: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
           value: '1'
+        - name: SPRING_LIQUIBASE_ENABLED
+          value: 'false'
+        - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+          value: none
         image: 10.40.2.107/library/bss-core-dmdm-service:d5729a5b9465
         imagePullPolicy: Always
         livenessProbe:
