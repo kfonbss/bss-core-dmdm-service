@@ -127,3 +127,7 @@ spec:
       targetPort: http
       nodePort: 30180
       protocol: TCP
+    - name: http-default
+      port: 80
+      targetPort: http
+      protocol: TCP
