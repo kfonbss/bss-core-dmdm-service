@@ -52,8 +52,8 @@ spec:
         - name: REDIS_PASSWORD
           valueFrom:
             secretKeyRef:
+              name: bss-shared-redis
               key: password
-              name: bss-core-dmdm-redis
         - name: DB_NAME
           value: bss_dmdm_dev
         - name: SPRING_DATA_REDIS_DATABASE
@@ -70,6 +70,17 @@ spec:
           value: 'false'
         - name: SPRING_JPA_HIBERNATE_DDL_AUTO
           value: none
+        - name: SPRING_DATA_REDIS_HOST
+          value: 10.40.3.203
+        - name: SPRING_DATA_REDIS_PORT
+          value: '6379'
+        - name: MANAGEMENT_HEALTH_REDIS_ENABLED
+          value: 'true'
+        - name: SPRING_DATA_REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: bss-shared-redis
+              key: password
         image: 10.40.2.107/library/bss-core-dmdm-service:d5729a5b9465
         imagePullPolicy: Always
         livenessProbe:
