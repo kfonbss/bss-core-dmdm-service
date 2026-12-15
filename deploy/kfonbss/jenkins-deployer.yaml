@@ -1,0 +1,42 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: bss-core-dmdm-service-deployer
+  namespace: kfonbss
+rules:
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  resourceNames:
+  - bss-core-dmdm-service
+  verbs:
+  - get
+  - patch
+  - watch
+- apiGroups:
+  - ''
+  resources:
+  - services
+  resourceNames:
+  - bss-core-dmdm-service
+  verbs:
+  - get
+  - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bss-core-dmdm-service-deployer
+  namespace: kfonbss
+subjects:
+- kind: ServiceAccount
+  name: jenkins-deployer
+  namespace: bss-core-dmdm-uat
+- kind: ServiceAccount
+  name: jenkins-deployer
+  namespace: bss-uat
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: bss-core-dmdm-service-deployer
