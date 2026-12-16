@@ -91,10 +91,4 @@ public class SysConfig {
 
   @Column(name = "districtcode", length = 5)
   private String districtCode;
-
-  @Column(name = "payout_enabled", nullable = false)
-  private Boolean payoutEnabled;
-
-  @Column(name = "autopay_enabled", nullable = false)
-  private Boolean autopayEnabled;
 }
