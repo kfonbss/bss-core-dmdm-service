@@ -24,4 +24,9 @@ public class CommonLookUp {
   private Integer villageTypeId;
   private Integer districtCode;
   private Integer stCode;
+
+  /** State-capital coordinates, set for region lookups (null for other masters). */
+  private Double latitude;
+
+  private Double longitude;
 }
