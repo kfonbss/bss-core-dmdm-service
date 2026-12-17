@@ -7,8 +7,10 @@ import in.gov.kfon.dmdm.contract.CommonLookUp;
 import in.gov.kfon.dmdm.model.District;
 import in.gov.kfon.dmdm.model.PincodeDetails;
 import in.gov.kfon.dmdm.model.Pincodes;
+import in.gov.kfon.dmdm.model.State;
 import in.gov.kfon.dmdm.repository.PincodeDetailsRepository;
 import in.gov.kfon.dmdm.repository.PincodesRepository;
+import in.gov.kfon.dmdm.repository.StateRepository;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.Collections;
 import java.util.List;
@@ -25,6 +27,7 @@ class PincodeServiceImplTest {
 
   @Mock private PincodesRepository pincodesRepository;
   @Mock private PincodeDetailsRepository pincodeDetailsRepository;
+  @Mock private StateRepository stateRepository;
   @Mock private ModelMapper modelMapper;
 
   @InjectMocks private PincodeServiceImpl service;
@@ -219,5 +222,40 @@ class PincodeServiceImplTest {
     assertEquals("No post offices found for pincode: " + pincodeValue, exception.getMessage());
 
     verify(pincodeDetailsRepository, times(1)).findAllByPincodeAndIsActiveTrue(pincodeValue);
+  }
+
+  @Test
+  void fetchPostOfficeDetailsByPincodeInCircle_pincodeNotInMaster_returnsNoDataFound() {
+    when(pincodeDetailsRepository.findActiveByPincodeInCircle(180001, "JK"))
+        .thenReturn(Collections.emptyList());
+    when(pincodeDetailsRepository.existsByPincodeAndIsActiveTrue(180001)).thenReturn(false);
+
+    EntityNotFoundException ex =
+        assertThrows(
+            EntityNotFoundException.class,
+            () -> service.fetchPostOfficeDetailsByPincode(180001, "JK"));
+
+    assertEquals("No data found for pincode: 180001", ex.getMessage());
+    verifyNoInteractions(stateRepository);
+  }
+
+  @Test
+  void fetchPostOfficeDetailsByPincodeInCircle_pincodeOfOtherState_returnsNotServiceable() {
+    when(pincodeDetailsRepository.findActiveByPincodeInCircle(600001, "JK"))
+        .thenReturn(Collections.emptyList());
+    when(pincodeDetailsRepository.existsByPincodeAndIsActiveTrue(600001)).thenReturn(true);
+    State jk = new State();
+    jk.setName("Jammu & Kashmir");
+    when(stateRepository.findByCodeAndIsActive("JK", true)).thenReturn(List.of(jk));
+
+    EntityNotFoundException ex =
+        assertThrows(
+            EntityNotFoundException.class,
+            () -> service.fetchPostOfficeDetailsByPincode(600001, "JK"));
+
+    assertEquals(
+        "Pincode 600001 is not a serviceable area for the Jammu & Kashmir circle."
+            + " Please enter a pincode within the circle.",
+        ex.getMessage());
   }
 }

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -29,8 +30,9 @@ public class PartnerController {
 
   @GetMapping("type/fetch-all")
   public ResponseEntity<Response<List<PartnerResponse>>> fetchAll(
-      @RequestHeader(value = "X-Tenant-ID", required = false) String tenantId) {
-    var data = service.fetchAll(tenantId);
+      @RequestHeader(value = "X-Tenant-ID", required = false) String tenantId,
+      @RequestParam(value = "scope", required = false) String scope) {
+    var data = service.fetchAll(tenantId, scope);
     return ResponseEntity.status(HttpStatus.OK).body(Response.ok(data, FETCHED));
   }
 
