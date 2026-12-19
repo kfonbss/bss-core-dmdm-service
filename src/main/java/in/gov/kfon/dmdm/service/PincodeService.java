@@ -2,6 +2,7 @@ package in.gov.kfon.dmdm.service;
 
 import in.gov.kfon.dmdm.contract.CommonLookUp;
 import in.gov.kfon.dmdm.contract.PinCodeDistrictResponse;
+import in.gov.kfon.dmdm.contract.PincodePostOfficesResponse;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +25,12 @@ public interface PincodeService {
    * reported as not serviceable in that circle.
    */
   List<CommonLookUp> fetchPostOfficeDetailsByPincode(Integer pincode, String stateCode);
+
+  /**
+   * Active post offices of the given pincodes, grouped per pincode in ascending order; pincodes
+   * with no data are skipped.
+   */
+  List<PincodePostOfficesResponse> fetchPostOfficeDetailsByPincodes(List<Integer> pincodes);
 
   PinCodeDistrictResponse getDistrictDetails(Integer pinCode);
 
