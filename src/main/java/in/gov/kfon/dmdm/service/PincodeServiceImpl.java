@@ -12,15 +12,16 @@ import in.gov.kfon.dmdm.repository.PincodesRepository;
 import in.gov.kfon.dmdm.repository.StateRepository;
 import in.gov.kfon.dmdm.util.TenantStateCodeResolver;
 import jakarta.persistence.EntityNotFoundException;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.Cacheable;
@@ -176,16 +177,21 @@ public class PincodeServiceImpl implements PincodeService {
   @Transactional(readOnly = true)
   public List<PincodePostOfficesResponse> fetchPostOfficeDetailsByPincodes(List<Integer> pincodes) {
     List<Integer> distinct =
-        pincodes == null ? List.of() : pincodes.stream().filter(p -> p != null).distinct().toList();
+        pincodes == null
+            ? List.of()
+            : pincodes.stream().filter(Objects::nonNull).distinct().toList();
     if (distinct.isEmpty()) {
       return List.of();
     }
-    // Rows come sorted by pincode then post office name, so insertion order keeps both.
-    Map<String, List<CommonLookUp>> byPincode = new LinkedHashMap<>();
-    toPostOfficeDetails(
-            pincodeDetailsRepository
-                .findAllByPincodeInAndIsActiveTrueOrderByPincodeAscPostOfficeNameAsc(distinct))
-        .forEach(po -> byPincode.computeIfAbsent(po.getCode(), k -> new ArrayList<>()).add(po));
+    // Rows come sorted by pincode then post office name; LinkedHashMap keeps that order.
+    Map<String, List<CommonLookUp>> byPincode =
+        toPostOfficeDetails(
+                pincodeDetailsRepository
+                    .findAllByPincodeInAndIsActiveTrueOrderByPincodeAscPostOfficeNameAsc(distinct))
+            .stream()
+            .collect(
+                Collectors.groupingBy(
+                    CommonLookUp::getCode, LinkedHashMap::new, Collectors.toList()));
     return byPincode.entrySet().stream()
         .map(
             e ->
