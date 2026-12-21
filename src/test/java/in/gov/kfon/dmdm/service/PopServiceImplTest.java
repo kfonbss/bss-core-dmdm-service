@@ -32,6 +32,7 @@ class PopServiceImplTest {
   @InjectMocks private PopServiceImpl service;
 
   private UUID id;
+  private UUID districtId;
   private PopMaster popMaster;
   private PopMasterBackup popBackup;
   private CommonLookUp commonLookUp;
@@ -48,6 +49,14 @@ class PopServiceImplTest {
     popMaster = new PopMaster();
     popMaster.setId(id);
     popMaster.setName("POP Master Sample");
+    districtId = UUID.randomUUID();
+    popMaster.setMasterId(7);
+    popMaster.setPopname("Kollam POP");
+    popMaster.setCode("POP07");
+    popMaster.setNameInLocal("കൊല്ലം POP");
+    popMaster.setIsActive(true);
+    popMaster.setDistrict("Kollam");
+    popMaster.setDistrictId(districtId);
 
     popBackup = new PopMasterBackup();
     popBackup.setId(id);
@@ -73,33 +82,76 @@ class PopServiceImplTest {
     dfPopLookup.setIsActive(true);
   }
 
+  private void assertPopLookUp(CommonLookUp lookUp) {
+    assertEquals(id, lookUp.getId());
+    assertEquals(7, lookUp.getMasterId());
+    assertEquals("POP07", lookUp.getCode());
+    assertEquals("POP Master Sample", lookUp.getName());
+    assertEquals("കൊല്ലം POP", lookUp.getNameInLocal());
+    assertTrue(lookUp.getIsActive());
+    assertEquals("Kollam", lookUp.getDistrict());
+    assertEquals(districtId, lookUp.getDistrictId());
+  }
+
   @Test
   void testFetchAllPopMaster() {
     when(popMasterRepository.findByStateCode("KL")).thenReturn(List.of(popMaster));
-    when(modelMapper.map(popMaster, CommonLookUp.class)).thenReturn(commonLookUp);
 
     List<CommonLookUp> result = service.fetchAllPopMasters("KL");
 
     assertNotNull(result);
     assertEquals(1, result.size());
-    assertEquals(id, result.get(0).getId());
+    assertPopLookUp(result.get(0));
 
     verify(popMasterRepository, times(1)).findByStateCode("KL");
-    verify(modelMapper, times(1)).map(popMaster, CommonLookUp.class);
+    verifyNoInteractions(modelMapper);
   }
 
   @Test
   void testFetchPopMasterById_Success() {
     when(popMasterRepository.findById(id)).thenReturn(Optional.of(popMaster));
-    when(modelMapper.map(popMaster, CommonLookUp.class)).thenReturn(commonLookUp);
 
     CommonLookUp result = service.fetchPopMasterById(id);
 
     assertNotNull(result);
-    assertEquals(id, result.getId());
+    assertPopLookUp(result);
 
     verify(popMasterRepository, times(1)).findById(id);
-    verify(modelMapper, times(1)).map(popMaster, CommonLookUp.class);
+    verifyNoInteractions(modelMapper);
+  }
+
+  @Test
+  void testFetchPopMasterById_NameEmptyFallsBackToPopname() {
+    popMaster.setName(null);
+    when(popMasterRepository.findById(id)).thenReturn(Optional.of(popMaster));
+
+    CommonLookUp result = service.fetchPopMasterById(id);
+
+    assertEquals("Kollam POP", result.getName());
+  }
+
+  @Test
+  void testFetchPopMastersByDistrictId() {
+    when(popMasterRepository.findActiveByDistrictId(districtId)).thenReturn(List.of(popMaster));
+
+    List<CommonLookUp> result = service.fetchPopMastersByDistrictId(districtId);
+
+    assertEquals(1, result.size());
+    assertPopLookUp(result.get(0));
+
+    verify(popMasterRepository, times(1)).findActiveByDistrictId(districtId);
+    verifyNoInteractions(modelMapper);
+  }
+
+  @Test
+  void testFetchPopMastersByDistrictId_NoPops() {
+    UUID otherDistrict = UUID.randomUUID();
+    when(popMasterRepository.findActiveByDistrictId(otherDistrict)).thenReturn(List.of());
+
+    List<CommonLookUp> result = service.fetchPopMastersByDistrictId(otherDistrict);
+
+    assertTrue(result.isEmpty());
+    verify(popMasterRepository, times(1)).findActiveByDistrictId(otherDistrict);
   }
 
   @Test

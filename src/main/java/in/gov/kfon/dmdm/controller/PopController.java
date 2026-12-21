@@ -29,6 +29,15 @@ public class PopController {
     return ResponseEntity.status(HttpStatus.OK).body(Response.ok(data, "Fetched all pop masters"));
   }
 
+  /** POPs of a district (district.district_id), for the POP name dropdown. */
+  @GetMapping("/masters/by-district/{districtId}")
+  public ResponseEntity<Response<List<CommonLookUp>>> fetchPopMastersByDistrictId(
+      @PathVariable UUID districtId) {
+    var data = service.fetchPopMastersByDistrictId(districtId);
+    return ResponseEntity.status(HttpStatus.OK)
+        .body(Response.ok(data, "Fetched pop masters by district"));
+  }
+
   @GetMapping("/master/{id}")
   public ResponseEntity<Response<CommonLookUp>> fetchPopMasterById(@PathVariable UUID id) {
     var data = service.fetchPopMasterById(id);

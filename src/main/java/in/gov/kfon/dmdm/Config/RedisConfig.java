@@ -45,8 +45,7 @@ public class RedisConfig {
     perCacheConfig.put(
         CacheNames.SUB_DISTRICTS_BY_DISTRICT, defaults.entryTtl(Duration.ofHours(4)));
     perCacheConfig.put(CacheNames.SUB_DISTRICT_BY_ID, defaults.entryTtl(Duration.ofHours(4)));
-    perCacheConfig.put(
-        CacheNames.VILLAGES_BY_SUB_DISTRICT, defaults.entryTtl(Duration.ofHours(4)));
+    perCacheConfig.put(CacheNames.VILLAGES_BY_SUB_DISTRICT, defaults.entryTtl(Duration.ofHours(4)));
     perCacheConfig.put(CacheNames.VILLAGE_BY_ID, defaults.entryTtl(Duration.ofHours(4)));
 
     // ---- 2-hour TTL: pincode/post office and block data (rarely changes) ----
@@ -77,6 +76,7 @@ public class RedisConfig {
     perCacheConfig.put(CacheNames.ALL_DOCUMENT_CATEGORIES, defaults.entryTtl(Duration.ofHours(1)));
     perCacheConfig.put(CacheNames.ALL_POP_MASTERS, defaults.entryTtl(Duration.ofHours(1)));
     perCacheConfig.put(CacheNames.POP_MASTER_BY_ID, defaults.entryTtl(Duration.ofHours(1)));
+    perCacheConfig.put(CacheNames.POP_MASTERS_BY_DISTRICT, defaults.entryTtl(Duration.ofHours(1)));
     perCacheConfig.put(CacheNames.ALL_POP_MASTER_BACKUPS, defaults.entryTtl(Duration.ofHours(1)));
     perCacheConfig.put(CacheNames.POP_MASTER_BACKUP_BY_ID, defaults.entryTtl(Duration.ofHours(1)));
     perCacheConfig.put(CacheNames.ALL_DF_POP_LISTS, defaults.entryTtl(Duration.ofHours(1)));

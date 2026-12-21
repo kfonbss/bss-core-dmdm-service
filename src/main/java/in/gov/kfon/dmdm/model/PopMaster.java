@@ -5,15 +5,17 @@ import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "pop_master")
 @Data
+@EqualsAndHashCode(callSuper = false)
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class PopMaster {
+public class PopMaster extends Auditor {
 
   @Id
   @Column(name = "id", nullable = false)
@@ -28,6 +30,10 @@ public class PopMaster {
 
   @Column(name = "district", length = 100)
   private String district;
+
+  /** district.district_id of the district named in {@link #district}. */
+  @Column(name = "district_id")
+  private UUID districtId;
 
   @Column(name = "poptype", length = 50)
   private String poptype;
