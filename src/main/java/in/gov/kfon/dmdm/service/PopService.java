@@ -11,6 +11,8 @@ public interface PopService {
 
   CommonLookUp fetchPopMasterById(UUID id);
 
+  List<CommonLookUp> fetchPopMastersByDistrictId(UUID districtId);
+
   List<CommonLookUp> fetchAllPopMasterBackups();
 
   CommonLookUp fetchPopMasterBackupById(UUID id);
