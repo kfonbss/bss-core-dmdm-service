@@ -85,6 +85,35 @@ class PopControllerTest {
   }
 
   @Test
+  void testFetchPopMastersByDistrictId() throws Exception {
+    UUID districtId = UUID.randomUUID();
+    lookup.setDistrict("Kollam");
+    lookup.setDistrictId(districtId);
+    when(service.fetchPopMastersByDistrictId(districtId)).thenReturn(List.of(lookup));
+
+    mockMvc
+        .perform(get("/api/pop/masters/by-district/{districtId}", districtId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.message").value("Fetched pop masters by district"))
+        .andExpect(jsonPath("$.data.length()").value(1))
+        .andExpect(jsonPath("$.data[0].id").value(id.toString()))
+        .andExpect(jsonPath("$.data[0].name").value("POP Sample"))
+        .andExpect(jsonPath("$.data[0].district").value("Kollam"))
+        .andExpect(jsonPath("$.data[0].districtId").value(districtId.toString()));
+  }
+
+  @Test
+  void testFetchPopMastersByDistrictId_Empty() throws Exception {
+    UUID districtId = UUID.randomUUID();
+    when(service.fetchPopMastersByDistrictId(districtId)).thenReturn(List.of());
+
+    mockMvc
+        .perform(get("/api/pop/masters/by-district/{districtId}", districtId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.length()").value(0));
+  }
+
+  @Test
   void testFetchAllPopBackup() throws Exception {
     List<CommonLookUp> list = List.of(lookup);
     when(service.fetchAllPopMasterBackups()).thenReturn(list);

@@ -6,8 +6,9 @@ public final class CacheNames {
   private CacheNames() {}
 
   // POP Master caches
-  public static final String ALL_POP_MASTERS = "pop:allPopMasters";
-  public static final String POP_MASTER_BY_ID = "pop:byId";
+  public static final String ALL_POP_MASTERS = "pop:allPopMasters:v2";
+  public static final String POP_MASTERS_BY_DISTRICT = "pop:byDistrict";
+  public static final String POP_MASTER_BY_ID = "pop:byId:v2";
   public static final String ALL_POP_MASTER_BACKUPS = "pop:allBackups";
   public static final String POP_MASTER_BACKUP_BY_ID = "pop:backupById";
   public static final String ALL_DF_POP_LISTS = "pop:allDfPops:v2";
