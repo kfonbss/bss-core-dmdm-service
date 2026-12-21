@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import in.gov.kfon.dmdm.contract.CommonLookUp;
+import in.gov.kfon.dmdm.contract.PincodePostOfficesResponse;
 import in.gov.kfon.dmdm.model.District;
 import in.gov.kfon.dmdm.model.PincodeDetails;
 import in.gov.kfon.dmdm.model.Pincodes;
@@ -257,5 +258,71 @@ class PincodeServiceImplTest {
         "Pincode 600001 is not a serviceable area for the Jammu & Kashmir circle."
             + " Please enter a pincode within the circle.",
         ex.getMessage());
+  }
+
+  @Test
+  void fetchPostOfficeDetailsByPincodes_returnsPostOfficesOfAllPincodes() {
+    UUID districtId = UUID.randomUUID();
+    District district = new District();
+    district.setDistrictId(districtId);
+    district.setName("Thiruvananthapuram");
+
+    PincodeDetails changanacherry = postOffice(686102, "Changanacherry", null);
+    PincodeDetails fort = postOffice(695001, "Fort", district);
+    PincodeDetails gpo = postOffice(695001, "Thiruvananthapuram GPO", district);
+
+    when(pincodeDetailsRepository
+            .findAllByPincodeInAndIsActiveTrueOrderByPincodeAscPostOfficeNameAsc(
+                List.of(695001, 686102)))
+        .thenReturn(List.of(changanacherry, fort, gpo));
+
+    List<PincodePostOfficesResponse> result =
+        service.fetchPostOfficeDetailsByPincodes(
+            java.util.Arrays.asList(695001, 686102, 695001, null));
+
+    assertEquals(2, result.size());
+
+    assertEquals("686102", result.get(0).getPincode());
+    assertEquals(1, result.get(0).getPostOffices().size());
+    assertEquals("Changanacherry", result.get(0).getPostOffices().get(0).getName());
+    assertNull(result.get(0).getPostOffices().get(0).getDistrictId());
+
+    assertEquals("695001", result.get(1).getPincode());
+    List<CommonLookUp> tvm = result.get(1).getPostOffices();
+    assertEquals(
+        List.of("Fort", "Thiruvananthapuram GPO"),
+        tvm.stream().map(CommonLookUp::getName).toList());
+    assertEquals(districtId, tvm.get(0).getDistrictId());
+    assertEquals("Thiruvananthapuram", tvm.get(0).getDistrict());
+  }
+
+  private PincodeDetails postOffice(int pincode, String name, District district) {
+    PincodeDetails po = new PincodeDetails();
+    po.setId(UUID.randomUUID());
+    po.setPincode(pincode);
+    po.setPostOfficeName(name);
+    po.setIsActive(true);
+    po.setDistrictMaster(district);
+    return po;
+  }
+
+  @Test
+  void fetchPostOfficeDetailsByPincodes_noMatch_returnsEmptyList() {
+    when(pincodeDetailsRepository
+            .findAllByPincodeInAndIsActiveTrueOrderByPincodeAscPostOfficeNameAsc(List.of(999999)))
+        .thenReturn(Collections.emptyList());
+
+    assertTrue(service.fetchPostOfficeDetailsByPincodes(List.of(999999)).isEmpty());
+  }
+
+  @Test
+  void fetchPostOfficeDetailsByPincodes_nullOrEmpty_returnsEmptyWithoutQuery() {
+    assertTrue(service.fetchPostOfficeDetailsByPincodes(null).isEmpty());
+    assertTrue(service.fetchPostOfficeDetailsByPincodes(List.of()).isEmpty());
+    assertTrue(
+        service
+            .fetchPostOfficeDetailsByPincodes(java.util.Arrays.asList((Integer) null))
+            .isEmpty());
+    verifyNoInteractions(pincodeDetailsRepository);
   }
 }

@@ -3,6 +3,7 @@ package in.gov.kfon.dmdm.service;
 import in.gov.kfon.dmdm.Config.CacheNames;
 import in.gov.kfon.dmdm.contract.CommonLookUp;
 import in.gov.kfon.dmdm.contract.PinCodeDistrictResponse;
+import in.gov.kfon.dmdm.contract.PincodePostOfficesResponse;
 import in.gov.kfon.dmdm.model.PincodeDetails;
 import in.gov.kfon.dmdm.model.Pincodes;
 import in.gov.kfon.dmdm.model.State;
@@ -11,12 +12,16 @@ import in.gov.kfon.dmdm.repository.PincodesRepository;
 import in.gov.kfon.dmdm.repository.StateRepository;
 import in.gov.kfon.dmdm.util.TenantStateCodeResolver;
 import jakarta.persistence.EntityNotFoundException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.Cacheable;
@@ -166,6 +171,35 @@ public class PincodeServiceImpl implements PincodeService {
     }
 
     return toPostOfficeDetails(entities);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<PincodePostOfficesResponse> fetchPostOfficeDetailsByPincodes(List<Integer> pincodes) {
+    List<Integer> distinct =
+        pincodes == null
+            ? List.of()
+            : pincodes.stream().filter(Objects::nonNull).distinct().toList();
+    if (distinct.isEmpty()) {
+      return List.of();
+    }
+    // Rows come sorted by pincode then post office name; LinkedHashMap keeps that order.
+    Map<String, List<CommonLookUp>> byPincode =
+        toPostOfficeDetails(
+                pincodeDetailsRepository
+                    .findAllByPincodeInAndIsActiveTrueOrderByPincodeAscPostOfficeNameAsc(distinct))
+            .stream()
+            .collect(
+                Collectors.groupingBy(
+                    CommonLookUp::getCode, LinkedHashMap::new, Collectors.toList()));
+    return byPincode.entrySet().stream()
+        .map(
+            e ->
+                PincodePostOfficesResponse.builder()
+                    .pincode(e.getKey())
+                    .postOffices(e.getValue())
+                    .build())
+        .toList();
   }
 
   private String circleName(String stateCode) {

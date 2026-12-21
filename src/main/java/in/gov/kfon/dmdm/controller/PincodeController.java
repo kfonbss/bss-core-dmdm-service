@@ -2,6 +2,7 @@ package in.gov.kfon.dmdm.controller;
 
 import in.gov.kfon.dmdm.contract.CommonLookUp;
 import in.gov.kfon.dmdm.contract.PinCodeDistrictResponse;
+import in.gov.kfon.dmdm.contract.PincodePostOfficesResponse;
 import in.gov.kfon.dmdm.contract.Response;
 import in.gov.kfon.dmdm.service.PincodeService;
 import java.util.List;
@@ -52,6 +53,15 @@ public class PincodeController {
     var data = service.fetchPostOfficeByPincode(pincode);
     return ResponseEntity.status(HttpStatus.OK)
         .body(Response.ok(data, "Fetched post office by pincode"));
+  }
+
+  /** Post offices of several pincodes grouped per pincode, e.g. {@code ?pincodes=695001,686102}. */
+  @GetMapping({"/post-office-details", "/post-office-details/"})
+  public ResponseEntity<Response<List<PincodePostOfficesResponse>>>
+      fetchPostOfficeDetailsByPincodes(@RequestParam List<Integer> pincodes) {
+    var data = service.fetchPostOfficeDetailsByPincodes(pincodes);
+    return ResponseEntity.status(HttpStatus.OK)
+        .body(Response.ok(data, "Fetched post offices by pincodes"));
   }
 
   @GetMapping("/post-office-details/{pincode}")

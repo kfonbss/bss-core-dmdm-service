@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import in.gov.kfon.dmdm.contract.CommonLookUp;
+import in.gov.kfon.dmdm.contract.PincodePostOfficesResponse;
 import in.gov.kfon.dmdm.service.PincodeService;
 import java.util.List;
 import java.util.UUID;
@@ -161,5 +162,43 @@ class PincodeControllerTest {
         .andExpect(jsonPath("$.data[0].district").value("Thiruvananthapuram"))
         .andExpect(jsonPath("$.data[0].districtId").value(districtId.toString()))
         .andExpect(jsonPath("$.data[0].isActive").value(true));
+  }
+
+  @Test
+  void testFetchPostOfficeDetailsByPincodes() throws Exception {
+    CommonLookUp changanacherry = new CommonLookUp();
+    changanacherry.setCode("686102");
+    changanacherry.setName("Changanacherry");
+    lookup.setCode("695001");
+
+    when(service.fetchPostOfficeDetailsByPincodes(List.of(695001, 686102)))
+        .thenReturn(
+            List.of(
+                PincodePostOfficesResponse.builder()
+                    .pincode("686102")
+                    .postOffices(List.of(changanacherry))
+                    .build(),
+                PincodePostOfficesResponse.builder()
+                    .pincode("695001")
+                    .postOffices(List.of(lookup))
+                    .build()));
+
+    for (String path :
+        List.of("/api/pincode/post-office-details", "/api/pincode/post-office-details/")) {
+      mockMvc
+          .perform(get(path).param("pincodes", "695001,686102"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.message").value("Fetched post offices by pincodes"))
+          .andExpect(jsonPath("$.data.length()").value(2))
+          .andExpect(jsonPath("$.data[0].pincode").value("686102"))
+          .andExpect(jsonPath("$.data[0].postOffices[0].name").value("Changanacherry"))
+          .andExpect(jsonPath("$.data[1].pincode").value("695001"))
+          .andExpect(jsonPath("$.data[1].postOffices[0].id").value(id.toString()));
+    }
+  }
+
+  @Test
+  void testFetchPostOfficeDetailsByPincodes_missingParam_returnsBadRequest() throws Exception {
+    mockMvc.perform(get("/api/pincode/post-office-details")).andExpect(status().isBadRequest());
   }
 }
