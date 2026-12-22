@@ -144,5 +144,5 @@
             <include file="/db/changelog/changelog-0.0.139.sql"/>
             <include file="/db/changelog/changelog-0.0.140.sql"/>
             <include file="/db/changelog/changelog-0.0.141.sql"/>
-            <include file="/db/changelog/changelog-0.0.141-data.xml"/>
+            <include file="/db/changelog/changelog-0.0.141-data.sql"/>
 </databaseChangeLog>
