@@ -40,4 +40,9 @@ public interface PincodeDetailsRepository extends JpaRepository<PincodeDetails, 
       nativeQuery = true)
   List<PincodeDetails> findActiveByPincodeInCircle(
       @Param("pincode") Integer pincode, @Param("stateCode") String stateCode);
+
+  boolean existsByPincodeAndIsActiveTrue(Integer pincode);
+
+  List<PincodeDetails> findAllByPincodeInAndIsActiveTrueOrderByPincodeAscPostOfficeNameAsc(
+      List<Integer> pincodes);
 }

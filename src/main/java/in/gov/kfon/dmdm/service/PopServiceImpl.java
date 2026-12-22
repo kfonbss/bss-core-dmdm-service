@@ -34,8 +34,15 @@ public class PopServiceImpl implements PopService {
   @Cacheable(cacheNames = CacheNames.ALL_POP_MASTERS, key = "#stateCode")
   public List<CommonLookUp> fetchAllPopMasters(String stateCode) {
     stateCode = TenantStateCodeResolver.resolve(stateCode);
-    return popMasterRepository.findByStateCode(stateCode).stream()
-        .map(pm -> modelMapper.map(pm, CommonLookUp.class))
+    return popMasterRepository.findByStateCode(stateCode).stream().map(this::toLookUp).toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  @Cacheable(cacheNames = CacheNames.POP_MASTERS_BY_DISTRICT, key = "#districtId")
+  public List<CommonLookUp> fetchPopMastersByDistrictId(UUID districtId) {
+    return popMasterRepository.findActiveByDistrictId(districtId).stream()
+        .map(this::toLookUp)
         .toList();
   }
 
@@ -47,7 +54,24 @@ public class PopServiceImpl implements PopService {
         popMasterRepository
             .findById(id)
             .orElseThrow(() -> new EntityNotFoundException("PopMaster not found with id: " + id));
-    return modelMapper.map(popMaster, CommonLookUp.class);
+    return toLookUp(popMaster);
+  }
+
+  /**
+   * Explicit mapping: implicit ModelMapper matching is ambiguous for districtId / districtCode
+   * (district + id, district + code).
+   */
+  private CommonLookUp toLookUp(PopMaster pm) {
+    return CommonLookUp.builder()
+        .id(pm.getId())
+        .masterId(pm.getMasterId())
+        .code(pm.getCode())
+        .name(pm.getName() != null ? pm.getName() : pm.getPopname())
+        .nameInLocal(pm.getNameInLocal())
+        .isActive(pm.getIsActive())
+        .district(pm.getDistrict())
+        .districtId(pm.getDistrictId())
+        .build();
   }
 
   @Override

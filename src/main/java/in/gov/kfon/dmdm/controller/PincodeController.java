@@ -2,6 +2,7 @@ package in.gov.kfon.dmdm.controller;
 
 import in.gov.kfon.dmdm.contract.CommonLookUp;
 import in.gov.kfon.dmdm.contract.PinCodeDistrictResponse;
+import in.gov.kfon.dmdm.contract.PincodePostOfficesResponse;
 import in.gov.kfon.dmdm.contract.Response;
 import in.gov.kfon.dmdm.service.PincodeService;
 import java.util.List;
@@ -54,6 +55,15 @@ public class PincodeController {
         .body(Response.ok(data, "Fetched post office by pincode"));
   }
 
+  /** Post offices of several pincodes grouped per pincode, e.g. {@code ?pincodes=695001,686102}. */
+  @GetMapping({"/post-office-details", "/post-office-details/"})
+  public ResponseEntity<Response<List<PincodePostOfficesResponse>>>
+      fetchPostOfficeDetailsByPincodes(@RequestParam List<Integer> pincodes) {
+    var data = service.fetchPostOfficeDetailsByPincodes(pincodes);
+    return ResponseEntity.status(HttpStatus.OK)
+        .body(Response.ok(data, "Fetched post offices by pincodes"));
+  }
+
   @GetMapping("/post-office-details/{pincode}")
   public ResponseEntity<Response<List<CommonLookUp>>> fetchPostOfficeDetailsByPincode(
       @PathVariable Integer pincode,
@@ -63,6 +73,20 @@ public class PincodeController {
         tenantId == null || tenantId.isBlank()
             ? service.fetchPostOfficeDetailsByPincode(pincode)
             : service.fetchPostOfficeDetailsByPincode(pincode, tenantId);
+    return ResponseEntity.status(HttpStatus.OK)
+        .body(Response.ok(data, "Fetched post offices by pincode"));
+  }
+
+  /**
+   * Post offices of any pincode for an address — same response as {@code
+   * /post-office-details/{pincode}} but without the tenant circle check, so a pincode outside the
+   * circle (e.g. a permanent address) is returned too. X-Tenant-ID still selects the tenant
+   * database.
+   */
+  @GetMapping("/post-office-details/address/{pincode}")
+  public ResponseEntity<Response<List<CommonLookUp>>> fetchAddressPostOfficeDetails(
+      @PathVariable Integer pincode) {
+    var data = service.fetchPostOfficeDetailsByPincode(pincode);
     return ResponseEntity.status(HttpStatus.OK)
         .body(Response.ok(data, "Fetched post offices by pincode"));
   }
