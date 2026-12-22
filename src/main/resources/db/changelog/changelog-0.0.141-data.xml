@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.1.xsd">
+
+    <changeSet id="0.0.141-kerala-address-master-data" author="kfonbss" runOnChange="false">
+        <loadData tableName="kerala_address_master"
+                  file="db/data/KFON_Kerala_Address_Master.csv"
+                  separator=","
+                  usePreparedStatements="true">
+            <column name="record_type"          header="record_type"          type="STRING"/>
+            <column name="country"              header="country"              type="STRING"/>
+            <column name="state_code"           header="state_code"           type="STRING"/>
+            <column name="state"                header="state"                type="STRING"/>
+            <column name="district_code"        header="district_code"        type="STRING"/>
+            <column name="district"             header="district"             type="STRING"/>
+            <column name="local_body_type_code" header="local_body_type_code" type="STRING"/>
+            <column name="local_body_type"      header="local_body_type"      type="STRING"/>
+            <column name="local_body_code"      header="local_body_code"      type="STRING"/>
+            <column name="local_body"           header="local_body"           type="STRING"/>
+            <column name="local_body_lgd_code"  header="local_body_lgd_code"  type="STRING"/>
+            <column name="lgd_match_status"     header="lgd_match_status"     type="STRING"/>
+            <column name="taluk_code"           header="taluk_code"           type="STRING"/>
+            <column name="taluk"                header="taluk"                type="STRING"/>
+            <column name="village_code"         header="village_code"         type="STRING"/>
+            <column name="village"              header="village"              type="STRING"/>
+            <column name="ward_code"            header="ward_code"            type="STRING"/>
+            <column name="ward_number"          header="ward_number"          type="STRING"/>
+            <column name="ward"                 header="ward"                 type="STRING"/>
+            <column name="post_office_id"       header="post_office_id"       type="STRING"/>
+            <column name="post_office"          header="post_office"          type="STRING"/>
+            <column name="pin_code"             header="pin_code"             type="STRING"/>
+            <column name="source"               header="source"               type="STRING"/>
+        </loadData>
+    </changeSet>
+
+    <changeSet id="0.0.141-kerala-address-master-normalize-nulls" author="kfonbss" runOnChange="false">
+        <sql>
+            UPDATE kerala_address_master
+            SET
+                district_code        = NULLIF(TRIM(district_code), ''),
+                district             = NULLIF(TRIM(district), ''),
+                local_body_type_code = NULLIF(TRIM(local_body_type_code), ''),
+                local_body_type      = NULLIF(TRIM(local_body_type), ''),
+                local_body_code      = NULLIF(TRIM(local_body_code), ''),
+                local_body           = NULLIF(TRIM(local_body), ''),
+                local_body_lgd_code  = NULLIF(TRIM(local_body_lgd_code), ''),
+                lgd_match_status     = NULLIF(TRIM(lgd_match_status), ''),
+                taluk_code           = NULLIF(TRIM(taluk_code), ''),
+                taluk                = NULLIF(TRIM(taluk), ''),
+                village_code         = NULLIF(TRIM(village_code), ''),
+                village              = NULLIF(TRIM(village), ''),
+                ward_code            = NULLIF(TRIM(ward_code), ''),
+                ward_number          = NULLIF(TRIM(ward_number), ''),
+                ward                 = NULLIF(TRIM(ward), ''),
+                post_office_id       = NULLIF(TRIM(post_office_id), ''),
+                post_office          = NULLIF(TRIM(post_office), ''),
+                pin_code             = NULLIF(TRIM(pin_code), '');
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>
