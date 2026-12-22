@@ -26,7 +26,7 @@ spec:
       containers:
       - env:
         - name: SPRING_PROFILES_ACTIVE
-          value: rwbssuat
+          value: kfonbssqa
         - name: SERVER_SERVLET_CONTEXT_PATH
           value: /bss-core-dmdm-service
         - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
@@ -108,11 +108,11 @@ spec:
           timeoutSeconds: 1
         resources:
           limits:
-            cpu: 2
-            memory: 2Gi
+            cpu: "1"
+            memory: 500Mi
           requests:
-            cpu: 500m
-            memory: 1Gi
+            cpu: 250m
+            memory: 256Mi
         startupProbe:
           failureThreshold: 60
           httpGet:
