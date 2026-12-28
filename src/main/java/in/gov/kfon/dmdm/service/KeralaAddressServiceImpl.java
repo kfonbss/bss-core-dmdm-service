@@ -2,8 +2,12 @@ package in.gov.kfon.dmdm.service;
 
 import in.gov.kfon.dmdm.contract.KeralaAddressLookupDto;
 import in.gov.kfon.dmdm.repository.KeralaAddressMasterRepository;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -103,15 +107,27 @@ public class KeralaAddressServiceImpl implements KeralaAddressService {
 
   @Override
   public List<KeralaAddressLookupDto> fetchPostOfficesByPinCode(String pinCode) {
+    Map<Object, List<Object[]>> villagesByDistrictId =
+        repository.findVillagesByPinCode(pinCode).stream()
+            .collect(Collectors.groupingBy(row -> row[6]));
     return repository.findPostOfficesByPinCode(pinCode).stream()
-        .map(row -> KeralaAddressLookupDto.builder()
-            .subCode(str(row[0]) + " - " + str(row[1]))
-            .code(str(row[2]))
-            .name(str(row[3]))
-            .pinCode(str(row[4]))
-            .id((UUID) row[5])
-            .districtId((UUID) row[6])
-            .build())
+        .map(
+            row -> {
+              UUID districtId = (UUID) row[6];
+              KeralaAddressLookupDto dto =
+                  KeralaAddressLookupDto.builder()
+                      .id((UUID) row[5])
+                      .districtId(districtId)
+                      .districtName(str(row[1]))
+                      .stateCode(str(row[7]))
+                      .code(str(row[2]))
+                      .name(str(row[3]))
+                      .subCode(str(row[0]) + " - " + str(row[1]))
+                      .pinCode(str(row[4]))
+                      .build();
+              setPlaces(dto, villagesByDistrictId.getOrDefault(districtId, List.of()));
+              return dto;
+            })
         .toList();
   }
 
@@ -172,11 +188,17 @@ public class KeralaAddressServiceImpl implements KeralaAddressService {
 
   @Override
   public List<KeralaAddressLookupDto> fetchPostOfficesByDistrictId(UUID districtId) {
+    Map<String, List<Object[]>> villagesByPinCode =
+        repository.findPinCodeVillagesByDistrictId(districtId).stream()
+            .collect(Collectors.groupingBy(row -> str(row[6])));
     return repository.findPostOfficesByDistrictId(districtId).stream()
         .map(
             row -> {
               KeralaAddressLookupDto dto = toLookup(row, districtId);
               dto.setPinCode(str(row[3]));
+              dto.setStateCode(str(row[4]));
+              dto.setDistrictName(str(row[5]));
+              setPlaces(dto, villagesByPinCode.getOrDefault(dto.getPinCode(), List.of()));
               return dto;
             })
         .toList();
@@ -185,6 +207,23 @@ public class KeralaAddressServiceImpl implements KeralaAddressService {
   @Override
   public List<String> fetchPinCodesByDistrictId(UUID districtId) {
     return repository.findPinCodesByDistrictId(districtId);
+  }
+
+  /** Sets the villages of the post office's pin code and the taluks they belong to. */
+  private void setPlaces(KeralaAddressLookupDto postOffice, List<Object[]> villageRows) {
+    Map<String, KeralaAddressLookupDto> taluks = new LinkedHashMap<>();
+    List<KeralaAddressLookupDto> villages = new ArrayList<>();
+    for (Object[] row : villageRows) {
+      KeralaAddressLookupDto village = toLookup(row, postOffice.getDistrictId());
+      village.setTalukId((UUID) row[3]);
+      villages.add(village);
+      if (row[4] != null) {
+        Object[] taluk = {row[4], row[5], row[3]};
+        taluks.putIfAbsent(str(row[4]), toLookup(taluk, postOffice.getDistrictId()));
+      }
+    }
+    postOffice.setTaluks(List.copyOf(taluks.values()));
+    postOffice.setVillages(villages);
   }
 
   /** Maps a (code, name, master id, ...) row. */

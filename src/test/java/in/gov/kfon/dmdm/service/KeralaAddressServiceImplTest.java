@@ -77,27 +77,59 @@ class KeralaAddressServiceImplTest {
   }
 
   @Test
-  void postOfficesCarryIdAndPinCode() {
+  void postOfficesCarryTheTaluksAndVillagesOfTheirPinCode() {
+    UUID talukId = UUID.randomUUID();
     when(repository.findPostOfficesByDistrictId(DISTRICT_ID))
-        .thenReturn(rows("PO-1", "Kidangara BO", ID, "686102"));
+        .thenReturn(
+            List.of(
+                new Object[] {"PO-1", "Kidangara BO", ID, "686102", "32", "Alappuzha"},
+                new Object[] {"PO-2", "No villages BO", ID, "688001", "32", "Alappuzha"}));
+    when(repository.findPinCodeVillagesByDistrictId(DISTRICT_ID))
+        .thenReturn(
+            List.of(
+                new Object[] {"1", "Village A", CHILD_ID, talukId, "5675", "Kuttanad", "686102"},
+                new Object[] {"2", "Village B", CHILD_ID, talukId, "5675", "Kuttanad", "686102"},
+                new Object[] {"3", "Other pin", CHILD_ID, talukId, "5675", "Kuttanad", "689999"}));
 
-    KeralaAddressLookupDto dto = service.fetchPostOfficesByDistrictId(DISTRICT_ID).get(0);
+    List<KeralaAddressLookupDto> result = service.fetchPostOfficesByDistrictId(DISTRICT_ID);
 
+    KeralaAddressLookupDto dto = result.get(0);
     assertEquals(ID, dto.getId());
     assertEquals("686102", dto.getPinCode());
+    assertEquals("32", dto.getStateCode());
+    assertEquals("Alappuzha", dto.getDistrictName());
+    assertEquals(1, dto.getTaluks().size());
+    assertEquals(talukId, dto.getTaluks().get(0).getId());
+    assertEquals(
+        List.of("Village A", "Village B"),
+        dto.getVillages().stream().map(KeralaAddressLookupDto::getName).toList());
+    assertEquals(talukId, dto.getVillages().get(0).getTalukId());
+    assertEquals(List.of(), result.get(1).getTaluks());
+    assertEquals(List.of(), result.get(1).getVillages());
   }
 
   @Test
   void pinLookupCarriesPostOfficeAndDistrictIds() {
     when(repository.findPostOfficesByPinCode("686102"))
         .thenReturn(
-            rows("554", "Alappuzha", "PO-1", "Kidangara BO", "686102", ID, DISTRICT_ID));
+            rows("554", "Alappuzha", "PO-1", "Kidangara BO", "686102", ID, DISTRICT_ID, "32"));
+    when(repository.findVillagesByPinCode("686102"))
+        .thenReturn(
+            List.of(
+                new Object[] {"1", "Veliyanad", ID, CHILD_ID, "5675", "Kuttanad", DISTRICT_ID},
+                new Object[] {"2", "Other district", ID, ID, "5671", "Other", CHILD_ID}));
 
     KeralaAddressLookupDto dto = service.fetchPostOfficesByPinCode("686102").get(0);
 
     assertEquals(ID, dto.getId());
     assertEquals(DISTRICT_ID, dto.getDistrictId());
     assertEquals("554 - Alappuzha", dto.getSubCode());
+    assertEquals("Alappuzha", dto.getDistrictName());
+    assertEquals("32", dto.getStateCode());
+    assertEquals(1, dto.getTaluks().size());
+    assertEquals(CHILD_ID, dto.getTaluks().get(0).getId());
+    assertEquals(1, dto.getVillages().size());
+    assertEquals("Veliyanad", dto.getVillages().get(0).getName());
   }
 
   @Test

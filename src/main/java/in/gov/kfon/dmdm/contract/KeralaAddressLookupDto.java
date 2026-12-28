@@ -1,6 +1,7 @@
 package in.gov.kfon.dmdm.contract;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.util.List;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -22,9 +23,27 @@ public class KeralaAddressLookupDto {
   /** UUID of the district the entry belongs to. Null for local body types not listed by district. */
   private UUID districtId;
 
-  /** LGD state code ("32" for Kerala). Returned only for districts, left out of other responses. */
+  /** LGD state code ("32" for Kerala). Returned only for districts and post offices. */
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private String stateCode;
+
+  /** UUID of the taluk. Returned only for the villages inside a post office. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private UUID talukId;
+
+  /** District name. Returned only for post offices. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private String districtName;
+
+  /**
+   * Taluks and villages known for the pin code of a post office. Returned only for post
+   * offices. The source data does not cover every village, so these are suggestions.
+   */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<KeralaAddressLookupDto> taluks;
+
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<KeralaAddressLookupDto> villages;
 
   /** Primary code for this entry (district_code, local_body_code, taluk_code, etc.). */
   private String code;

@@ -85,7 +85,7 @@ public interface KeralaAddressMasterRepository extends JpaRepository<KeralaAddre
 
   @Query(
       "SELECT DISTINCT k.districtCode, k.district, k.postOfficeId, k.postOffice, k.pinCode,"
-          + " k.pincodeDetailsId, k.districtId"
+          + " k.pincodeDetailsId, k.districtId, k.stateCode"
           + " FROM KeralaAddressMaster k"
           + " WHERE k.recordType = 'POST_OFFICE' AND k.pinCode = :pinCode"
           + " ORDER BY k.postOffice")
@@ -159,11 +159,32 @@ public interface KeralaAddressMasterRepository extends JpaRepository<KeralaAddre
   List<Object[]> findWardsByLocalBodyId(@Param("localBodyId") UUID localBodyId);
 
   @Query(
-      "SELECT DISTINCT k.postOfficeId, k.postOffice, k.pincodeDetailsId, k.pinCode"
+      "SELECT DISTINCT k.postOfficeId, k.postOffice, k.pincodeDetailsId, k.pinCode,"
+          + " k.stateCode, k.district"
           + " FROM KeralaAddressMaster k"
           + " WHERE k.recordType = 'POST_OFFICE' AND k.districtId = :districtId"
           + " ORDER BY k.postOffice")
   List<Object[]> findPostOfficesByDistrictId(@Param("districtId") UUID districtId);
+
+  /** Rows are (code, name, master id, taluk id, taluk code, taluk, pin code). */
+  @Query(
+      "SELECT DISTINCT k.villageCode, k.village, k.villageId, k.subDistrictId, k.talukCode,"
+          + " k.taluk, k.pinCode"
+          + " FROM KeralaAddressMaster k"
+          + " WHERE k.recordType = 'VILLAGE_PIN' AND k.districtId = :districtId"
+          + " AND k.villageCode IS NOT NULL AND k.pinCode IS NOT NULL"
+          + " ORDER BY k.taluk, k.village")
+  List<Object[]> findPinCodeVillagesByDistrictId(@Param("districtId") UUID districtId);
+
+  /** Rows are (code, name, master id, taluk id, taluk code, taluk, district id). */
+  @Query(
+      "SELECT DISTINCT k.villageCode, k.village, k.villageId, k.subDistrictId, k.talukCode,"
+          + " k.taluk, k.districtId"
+          + " FROM KeralaAddressMaster k"
+          + " WHERE k.recordType = 'VILLAGE_PIN' AND k.pinCode = :pinCode"
+          + " AND k.villageCode IS NOT NULL AND k.districtId IS NOT NULL"
+          + " ORDER BY k.taluk, k.village")
+  List<Object[]> findVillagesByPinCode(@Param("pinCode") String pinCode);
 
   @Query(
       "SELECT DISTINCT k.pinCode FROM KeralaAddressMaster k"
