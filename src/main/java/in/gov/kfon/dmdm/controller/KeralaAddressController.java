@@ -105,7 +105,8 @@ public class KeralaAddressController {
   // }
 
   /**
-   * Post offices matching a pin code (cross-district lookup).
+   * Post offices matching a pin code (cross-district lookup), each with the taluks and villages known
+   * for the pin code in its district.
    *
    * <p>Example: /api/kerala-address/by-pin?pinCode=686102
    */
@@ -156,7 +157,7 @@ public class KeralaAddressController {
     return ResponseEntity.ok(Response.ok(service.fetchWardsByLocalBodyId(localBodyId), "Fetched"));
   }
 
-  /** Post offices of the district. */
+  /** Post offices of the district, each with the taluks and villages known for its pin code. */
   @GetMapping(value = "/post-offices", params = "districtId")
   public ResponseEntity<Response<List<KeralaAddressLookupDto>>> fetchPostOfficesByDistrictId(
       @RequestParam UUID districtId) {
