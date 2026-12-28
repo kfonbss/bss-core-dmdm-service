@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -91,4 +92,32 @@ public class KeralaAddressMaster {
 
   @Column(name = "source")
   private String source;
+
+  /** district.district_id. */
+  @Column(name = "district_id")
+  private UUID districtId;
+
+  /** village_types.village_id. */
+  @Column(name = "local_body_type_id")
+  private UUID localBodyTypeId;
+
+  /** sub_district.sub_district_id (taluk). */
+  @Column(name = "sub_district_id")
+  private UUID subDistrictId;
+
+  /** village.village_id. */
+  @Column(name = "village_id")
+  private UUID villageId;
+
+  /** pincode_details.id (post office). */
+  @Column(name = "pincode_details_id")
+  private UUID pincodeDetailsId;
+
+  /** block_details.details_id (local body). */
+  @Column(name = "block_details_id")
+  private UUID blockDetailsId;
+
+  /** UUID of the ward itself; wards have no other master table. */
+  @Column(name = "ward_id")
+  private UUID wardId;
 }
