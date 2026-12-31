@@ -23,7 +23,7 @@ spec:
       containers:
       - env:
         - name: SPRING_PROFILES_ACTIVE
-          value: rwbssuat
+          value: kfonbssqa
         - name: SERVER_SERVLET_CONTEXT_PATH
           value: /bss-core-dmdm-service
         - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE

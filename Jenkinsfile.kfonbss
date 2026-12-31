@@ -13,7 +13,7 @@ pipeline {
     parameters {
         choice(name: 'DEPLOY_ENV', choices: ['kfonbss'], description: 'Choose the environment to build for.')
         gitParameter(name: 'BUILD_BRANCH', type: 'PT_BRANCH', branchFilter: 'origin/(.*)',
-                     defaultValue: 'development', selectedValue: 'DEFAULT', sortMode: 'ASCENDING_SMART',
+                     defaultValue: 'kfonbssqa', selectedValue: 'DEFAULT', sortMode: 'ASCENDING_SMART',
                      listSize: '1', description: 'Branch to build for Dev or KFON BSS.')
         booleanParam(name: 'DEPLOY', defaultValue: false, description: 'Deploy after a successful build.')
     }
@@ -46,7 +46,7 @@ pipeline {
                         error('Select Dev, UAT, or KFON BSS before continuing.')
                     }
                     def selectedBranch = params.DEPLOY_ENV == 'uat' ? 'qa' :
-                        (params.BUILD_BRANCH ?: 'development').replaceFirst('^origin/', '')
+                        (params.BUILD_BRANCH ?: 'kfonbssqa').replaceFirst('^origin/', '')
                     withEnv(["SELECTED_BRANCH=${selectedBranch}"]) {
                         sh 'git check-ref-format "refs/heads/$SELECTED_BRANCH"'
                     }
