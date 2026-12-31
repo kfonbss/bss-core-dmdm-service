@@ -25,7 +25,7 @@ public class KeralaAddressController {
     return ResponseEntity.ok(Response.ok(service.fetchDistricts(), "Fetched"));
   }
 
-  /** All local body types (Grama Panchayat, Block Panchayat, Municipality, etc.). */
+  /** Local body types used in an address (Grama Panchayat, Municipality, Municipal Corporation). */
   @GetMapping("/local-body-types")
   public ResponseEntity<Response<List<KeralaAddressLookupDto>>> fetchLocalBodyTypes() {
     return ResponseEntity.ok(Response.ok(service.fetchLocalBodyTypes(), "Fetched"));
@@ -106,8 +106,8 @@ public class KeralaAddressController {
 
   /**
    * Post offices matching a pin code (cross-district lookup), each with the taluks and villages known
-   * for the pin code in its district, and all local body types of the district with their local
-   * bodies.
+   * for the pin code in its district, and the local body types with their local bodies. These are
+   * suggestions; /local-bodies has the full list of the district.
    *
    * <p>Example: /api/kerala-address/by-pin?pinCode=686102
    */
