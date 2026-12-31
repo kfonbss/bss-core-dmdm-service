@@ -119,6 +119,16 @@ public interface KeralaAddressMasterRepository extends JpaRepository<KeralaAddre
   List<Object[]> findLocalBodiesByDistrictIdAndTypeId(
       @Param("districtId") UUID districtId, @Param("localBodyTypeId") UUID localBodyTypeId);
 
+  /** Rows are (code, name, master id, LGD code, type code, type, type id). */
+  @Query(
+      "SELECT DISTINCT k.localBodyCode, k.localBody, k.blockDetailsId, k.localBodyLgdCode,"
+          + " k.localBodyTypeCode, k.localBodyType, k.localBodyTypeId"
+          + " FROM KeralaAddressMaster k"
+          + " WHERE k.recordType = 'LOCAL_BODY' AND k.districtId = :districtId"
+          + " AND k.localBodyTypeCode IS NOT NULL"
+          + " ORDER BY k.localBodyType, k.localBody")
+  List<Object[]> findLocalBodiesWithTypeByDistrictId(@Param("districtId") UUID districtId);
+
   @Query(
       "SELECT DISTINCT k.talukCode, k.taluk, k.subDistrictId FROM KeralaAddressMaster k"
           + " WHERE k.recordType = 'TALUK' AND k.districtId = :districtId"
