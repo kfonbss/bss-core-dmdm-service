@@ -45,6 +45,18 @@ public class KeralaAddressLookupDto {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   private List<KeralaAddressLookupDto> villages;
 
+  /**
+   * Local body types of the post office's district, each with its localBodies. Returned only by the
+   * pin code lookup. The source data does not link local bodies to pin codes, so the whole district
+   * is listed.
+   */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<KeralaAddressLookupDto> localBodyTypes;
+
+  /** Local bodies of the type. Returned only for the entries of localBodyTypes. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  private List<KeralaAddressLookupDto> localBodies;
+
   /** Primary code for this entry (district_code, local_body_code, taluk_code, etc.). */
   private String code;
 

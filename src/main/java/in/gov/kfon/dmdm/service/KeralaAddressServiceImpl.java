@@ -3,6 +3,7 @@ package in.gov.kfon.dmdm.service;
 import in.gov.kfon.dmdm.contract.KeralaAddressLookupDto;
 import in.gov.kfon.dmdm.repository.KeralaAddressMasterRepository;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -110,6 +111,7 @@ public class KeralaAddressServiceImpl implements KeralaAddressService {
     Map<Object, List<Object[]>> villagesByDistrictId =
         repository.findVillagesByPinCode(pinCode).stream()
             .collect(Collectors.groupingBy(row -> row[6]));
+    Map<UUID, List<KeralaAddressLookupDto>> localBodyTypesByDistrictId = new HashMap<>();
     return repository.findPostOfficesByPinCode(pinCode).stream()
         .map(
             row -> {
@@ -126,6 +128,9 @@ public class KeralaAddressServiceImpl implements KeralaAddressService {
                       .pinCode(str(row[4]))
                       .build();
               setPlaces(dto, villagesByDistrictId.getOrDefault(districtId, List.of()));
+              dto.setLocalBodyTypes(
+                  localBodyTypesByDistrictId.computeIfAbsent(
+                      districtId, this::fetchLocalBodyTypesWithLocalBodies));
               return dto;
             })
         .toList();
@@ -207,6 +212,26 @@ public class KeralaAddressServiceImpl implements KeralaAddressService {
   @Override
   public List<String> fetchPinCodesByDistrictId(UUID districtId) {
     return repository.findPinCodesByDistrictId(districtId);
+  }
+
+  /** Local body types of the district, each with its local bodies. */
+  private List<KeralaAddressLookupDto> fetchLocalBodyTypesWithLocalBodies(UUID districtId) {
+    Map<String, KeralaAddressLookupDto> types = new LinkedHashMap<>();
+    for (Object[] row : repository.findLocalBodiesWithTypeByDistrictId(districtId)) {
+      KeralaAddressLookupDto type =
+          types.computeIfAbsent(
+              str(row[4]),
+              code -> {
+                KeralaAddressLookupDto dto =
+                    toLookup(new Object[] {row[4], row[5], row[6]}, districtId);
+                dto.setLocalBodies(new ArrayList<>());
+                return dto;
+              });
+      KeralaAddressLookupDto localBody = toLookup(row, districtId);
+      localBody.setSubCode(str(row[3]));
+      type.getLocalBodies().add(localBody);
+    }
+    return List.copyOf(types.values());
   }
 
   /** Sets the villages of the post office's pin code and the taluks they belong to. */
