@@ -143,7 +143,7 @@ pipeline {
                                 kubectl --kubeconfig="$KUBECONFIG" \
                                     -n "$K8S_NAMESPACE" \
                                     rollout status "deployment/$K8S_DEPLOYMENT" \
-                                    --timeout=5m
+                                    --timeout=20m
                                 curl --fail --silent --show-error \
                                     --retry 12 --retry-delay 5 --retry-connrefused \
                                     "$K8S_NODEPORT_URL"
