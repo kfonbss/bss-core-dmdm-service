@@ -9,6 +9,12 @@ import org.springframework.data.repository.query.Param;
 
 public interface KeralaAddressMasterRepository extends JpaRepository<KeralaAddressMaster, Long> {
 
+  /**
+   * Leaves out District Panchayat (1) and Block Panchayat (2). An address is picked by its Grama
+   * Panchayat, Municipality or Municipal Corporation.
+   */
+  String ADDRESS_LOCAL_BODY_TYPES = " AND k.localBodyTypeCode NOT IN ('1', '2')";
+
   @Query(
       "SELECT DISTINCT k.districtCode, k.district, k.districtId, k.stateCode"
           + " FROM KeralaAddressMaster k"
@@ -20,6 +26,7 @@ public interface KeralaAddressMasterRepository extends JpaRepository<KeralaAddre
       "SELECT DISTINCT k.localBodyTypeCode, k.localBodyType, k.localBodyTypeId"
           + " FROM KeralaAddressMaster k"
           + " WHERE k.recordType = 'LOCAL_BODY_TYPE' AND k.localBodyTypeCode IS NOT NULL"
+          + ADDRESS_LOCAL_BODY_TYPES
           + " ORDER BY k.localBodyType")
   List<Object[]> findDistinctLocalBodyTypes();
 
@@ -99,6 +106,7 @@ public interface KeralaAddressMasterRepository extends JpaRepository<KeralaAddre
           + " FROM KeralaAddressMaster k"
           + " WHERE k.recordType = 'LOCAL_BODY' AND k.districtId = :districtId"
           + " AND k.localBodyTypeCode IS NOT NULL"
+          + ADDRESS_LOCAL_BODY_TYPES
           + " ORDER BY k.localBodyType")
   List<Object[]> findLocalBodyTypesByDistrictId(@Param("districtId") UUID districtId);
 
@@ -106,6 +114,7 @@ public interface KeralaAddressMasterRepository extends JpaRepository<KeralaAddre
       "SELECT DISTINCT k.localBodyCode, k.localBody, k.blockDetailsId, k.localBodyLgdCode"
           + " FROM KeralaAddressMaster k"
           + " WHERE k.recordType = 'LOCAL_BODY' AND k.districtId = :districtId"
+          + ADDRESS_LOCAL_BODY_TYPES
           + " ORDER BY k.localBody")
   List<Object[]> findLocalBodiesByDistrictId(@Param("districtId") UUID districtId);
 
@@ -115,19 +124,29 @@ public interface KeralaAddressMasterRepository extends JpaRepository<KeralaAddre
           + " WHERE k.recordType = 'LOCAL_BODY'"
           + " AND k.districtId = :districtId"
           + " AND k.localBodyTypeId = :localBodyTypeId"
+          + ADDRESS_LOCAL_BODY_TYPES
           + " ORDER BY k.localBody")
   List<Object[]> findLocalBodiesByDistrictIdAndTypeId(
       @Param("districtId") UUID districtId, @Param("localBodyTypeId") UUID localBodyTypeId);
 
-  /** Rows are (code, name, master id, LGD code, type code, type, type id). */
+  /**
+   * Local bodies linked to the pin code, either directly (URBAN_BODY_PIN) or through the villages of
+   * the pin code. Rows are (code, name, master id, LGD code, type code, type, type id, district id).
+   */
   @Query(
       "SELECT DISTINCT k.localBodyCode, k.localBody, k.blockDetailsId, k.localBodyLgdCode,"
-          + " k.localBodyTypeCode, k.localBodyType, k.localBodyTypeId"
+          + " k.localBodyTypeCode, k.localBodyType, k.localBodyTypeId, k.districtId"
           + " FROM KeralaAddressMaster k"
-          + " WHERE k.recordType = 'LOCAL_BODY' AND k.districtId = :districtId"
-          + " AND k.localBodyTypeCode IS NOT NULL"
+          + " WHERE k.recordType = 'LOCAL_BODY' AND k.districtId IS NOT NULL"
+          + " AND (k.localBodyCode IN (SELECT u.localBodyCode FROM KeralaAddressMaster u"
+          + " WHERE u.recordType = 'URBAN_BODY_PIN' AND u.pinCode = :pinCode)"
+          + " OR k.localBodyCode IN (SELECT l.localBodyCode"
+          + " FROM KeralaAddressMaster l, KeralaAddressMaster v"
+          + " WHERE l.recordType = 'LOCAL_BODY_VILLAGE' AND v.recordType = 'VILLAGE_PIN'"
+          + " AND l.villageCode = v.villageCode AND v.pinCode = :pinCode))"
+          + ADDRESS_LOCAL_BODY_TYPES
           + " ORDER BY k.localBodyType, k.localBody")
-  List<Object[]> findLocalBodiesWithTypeByDistrictId(@Param("districtId") UUID districtId);
+  List<Object[]> findLocalBodiesByPinCode(@Param("pinCode") String pinCode);
 
   @Query(
       "SELECT DISTINCT k.talukCode, k.taluk, k.subDistrictId FROM KeralaAddressMaster k"

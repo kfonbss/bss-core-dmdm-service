@@ -3,7 +3,6 @@ package in.gov.kfon.dmdm.service;
 import in.gov.kfon.dmdm.contract.KeralaAddressLookupDto;
 import in.gov.kfon.dmdm.repository.KeralaAddressMasterRepository;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,7 +110,9 @@ public class KeralaAddressServiceImpl implements KeralaAddressService {
     Map<Object, List<Object[]>> villagesByDistrictId =
         repository.findVillagesByPinCode(pinCode).stream()
             .collect(Collectors.groupingBy(row -> row[6]));
-    Map<UUID, List<KeralaAddressLookupDto>> localBodyTypesByDistrictId = new HashMap<>();
+    Map<Object, List<Object[]>> localBodiesByDistrictId =
+        repository.findLocalBodiesByPinCode(pinCode).stream()
+            .collect(Collectors.groupingBy(row -> row[7]));
     return repository.findPostOfficesByPinCode(pinCode).stream()
         .map(
             row -> {
@@ -129,8 +130,8 @@ public class KeralaAddressServiceImpl implements KeralaAddressService {
                       .build();
               setPlaces(dto, villagesByDistrictId.getOrDefault(districtId, List.of()));
               dto.setLocalBodyTypes(
-                  localBodyTypesByDistrictId.computeIfAbsent(
-                      districtId, this::fetchLocalBodyTypesWithLocalBodies));
+                  toLocalBodyTypes(
+                      localBodiesByDistrictId.getOrDefault(districtId, List.of()), districtId));
               return dto;
             })
         .toList();
@@ -214,10 +215,11 @@ public class KeralaAddressServiceImpl implements KeralaAddressService {
     return repository.findPinCodesByDistrictId(districtId);
   }
 
-  /** Local body types of the district, each with its local bodies. */
-  private List<KeralaAddressLookupDto> fetchLocalBodyTypesWithLocalBodies(UUID districtId) {
+  /** Groups local body rows by type, each type with its local bodies. */
+  private List<KeralaAddressLookupDto> toLocalBodyTypes(
+      List<Object[]> localBodyRows, UUID districtId) {
     Map<String, KeralaAddressLookupDto> types = new LinkedHashMap<>();
-    for (Object[] row : repository.findLocalBodiesWithTypeByDistrictId(districtId)) {
+    for (Object[] row : localBodyRows) {
       KeralaAddressLookupDto type =
           types.computeIfAbsent(
               str(row[4]),
