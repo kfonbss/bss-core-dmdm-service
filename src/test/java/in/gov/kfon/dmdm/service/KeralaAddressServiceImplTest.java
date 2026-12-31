@@ -118,6 +118,13 @@ class KeralaAddressServiceImplTest {
             List.of(
                 new Object[] {"1", "Veliyanad", ID, CHILD_ID, "5675", "Kuttanad", DISTRICT_ID},
                 new Object[] {"2", "Other district", ID, ID, "5671", "Other", CHILD_ID}));
+    UUID typeId = UUID.randomUUID();
+    when(repository.findLocalBodiesWithTypeByDistrictId(DISTRICT_ID))
+        .thenReturn(
+            List.of(
+                new Object[] {"B1", "Ambalappuzha", ID, "6260", "2", "Block Panchayat", typeId},
+                new Object[] {"B2", "Aryad", ID, "6261", "2", "Block Panchayat", typeId},
+                new Object[] {"G1", "Veliyanad", ID, "221", "3", "Grama Panchayat", null}));
 
     KeralaAddressLookupDto dto = service.fetchPostOfficesByPinCode("686102").get(0);
 
@@ -130,6 +137,15 @@ class KeralaAddressServiceImplTest {
     assertEquals(CHILD_ID, dto.getTaluks().get(0).getId());
     assertEquals(1, dto.getVillages().size());
     assertEquals("Veliyanad", dto.getVillages().get(0).getName());
+    assertEquals(2, dto.getLocalBodyTypes().size());
+    KeralaAddressLookupDto type = dto.getLocalBodyTypes().get(0);
+    assertEquals(typeId, type.getId());
+    assertEquals("Block Panchayat", type.getName());
+    assertEquals(
+        List.of("Ambalappuzha", "Aryad"),
+        type.getLocalBodies().stream().map(KeralaAddressLookupDto::getName).toList());
+    assertEquals("6260", type.getLocalBodies().get(0).getSubCode());
+    assertEquals(1, dto.getLocalBodyTypes().get(1).getLocalBodies().size());
   }
 
   @Test
